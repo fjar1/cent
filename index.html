@@ -1,0 +1,3702 @@
+
+      margin:0;
+      font-family:Arial;
+      background:#143450;
+      color:white;
+    }
+
+    .marca{
+      position:absolute;
+      top:20px;
+      right:20px;
+      opacity:0.15;
+      font-size:18px;
+    }
+
+    .box{
+      background:white;
+      color:black;
+      padding:30px;
+      border-radius:10px;
+      width:350px;
+      text-align:center;
+      margin:auto;
+      margin-top:100px;
+    }
+
+    input{
+      width:100%;
+      padding:8px;
+      margin:8px 0;
+    }
+
+    button{
+      width:100%;
+      padding:10px;
+      background:#dba526;
+      border:none;
+      color:black;
+      font-weight:bold;
+      cursor:pointer;
+    }
+
+    .error{
+      color:red;
+      margin-top:10px;
+    }
+
+    header{
+      background:#0f2a40;
+      padding:15px;
+      text-align:center;
+    }
+
+    .menu{
+      display:grid;
+      grid-template-columns: repeat(auto-fill,minmax(200px,1fr));
+      gap:10px;
+      padding:20px;
+    }
+
+    .btn{
+      background:#dba526;
+      padding:12px;
+      text-align:center;
+      cursor:pointer;
+      border-radius:5px;
+      font-weight:bold;
+    }
+
+    .hidden{
+      display:none;
+    }
+
+    @keyframes fadeIn {
+    from { transform:scale(0.9); opacity:0; }
+    to { transform:scale(1); opacity:1; }
+    }
+
+    #vistaRegistroQuirofano, #vistaRegistroQuirofano *{
+    font-size:10px;
+    }
+
+    /* Lista inventario QUI (izquierda) compacta y alineada */
+    .inv-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:6px;
+    padding:5px 0;            /* 👈 poco espacio vertical */
+    border-bottom:1px solid #eee;
+    line-height:1.1;          /* 👈 compacto */
+    }
+
+    .inv-left{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    flex:1;
+    min-width:0;
+    }
+
+   .inv-check{
+   width:14px;
+   height:14px;
+   margin:0;
+   flex:0 0 auto;
+   }
+
+   .inv-name{
+   white-space:nowrap;
+   overflow:hidden;
+   text-overflow:ellipsis;
+   }
+
+   .inv-stock{
+   flex:0 0 auto;
+   white-space:nowrap;
+   text-align:right;
+   }
+
+   
+
+
+    #vistaConsultaRegistros, #vistaConsultaRegistros *,
+    #vistaConsultaTraslados, #vistaConsultaTraslados *{
+    font-size:10px; 
+   }
+
+   .tabla-consulta{
+    width:max-content;        /* 👈 evita que se comprima y rompa líneas */
+    border-collapse:collapse;
+    table-layout:auto;
+    color:black;
+   }
+
+   .tabla-consulta th,
+   .tabla-consulta td{
+    border:1px solid #ddd;
+    padding:3px 6px;          /* 👈 compacto */
+    white-space:nowrap;       /* 👈 1 sola línea SIEMPRE */
+    line-height:1.1;
+    }
+
+   .tabla-consulta th{
+   background:#dba526;
+   position:sticky;
+   top:0;
+   z-index:1;
+   }
+
+
+   #tablaConsultaTraslados td:nth-child(5),
+   #tablaConsultaTraslados th:nth-child(5){
+   width:220px;
+   max-width:220px;
+   white-space:nowrap;
+   overflow:hidden;
+   text-overflow:ellipsis; 
+   }
+
+   /* ✅ Contenedor más angosto y centrado */
+  .wrapTablaTraslados{
+  width: 1200px;          /* ajusta aquí: 900px, 1000px, 1100px */
+  max-width: 95%;
+  margin: 0 auto;         /* centra */
+  background: white;
+  border-radius: 10px;
+  padding: 10px;
+  overflow: auto;
+  height: 330px;
+  }
+
+  /* ✅ Tabla ocupa todo el contenedor */
+  #tablaConsultaTraslados{
+  width: 100%;
+  border-collapse: collapse;
+  }
+
+
+
+
+   
+
+   
+
+
+
+
+
+</style>
+</head>
+
+<body>
+
+<div class="marca">Diseñado por Fernando A.</div>
+
+<!-- LOGIN -->
+<div id="loginBox" class="box">
+
+  <img id="logoLogin" width="230"><br><br>
+
+  <input type="text" id="usuario" placeholder="Usuario">
+  <input type="password" id="clave" placeholder="Clave">
+
+  <button onclick="entrar()">ENTRAR</button>
+
+  <div class="error" id="mensaje"></div>
+</div>
+
+<!-- MENU -->
+<div id="menuPrincipal" class="hidden">
+
+  <header>
+    <img id="logoMenu" width="230"><br><br>
+    Bienvenido: <span id="nombreUsuario"⚙️></span>
+  </header>
+ 
+   
+   <!-- VISTA TRASLADOS DE BODEGA -->
+  <div id="vistaTraslados" class="hidden" style="padding:20px;">
+
+  <h2 style="margin-top:0;">TRASLADOS DE BODEGA</h2>
+
+  <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:12px;">
+    <div id="wrapBodegaOrigen"></div>
+    <div id="wrapBodegaDestino"></div>
+
+    <input type="text" id="filtroTraslados"
+           placeholder="Buscar producto en ORIGEN..."
+           style="width:260px; padding:8px; font-size:12px;">
+
+    <label style="margin-left:6px;">Fecha traslado</label>
+    <input type="date" id="fechaTrasladoBodega" style="width:10%; padding:8px; border-radius:6px;">
+       
+
+    <div style="display:flex; justify-content:flex-start; align-items:center; gap:10px;">
+
+  
+
+  <!-- ✅ BOTON VOLVER a la derecha -->
+  <button onclick="volverTraslados()"
+          style="height:32px; width:110px; background:#dba526; color:black;">
+    SALIR
+  </button>
+
+  <button onclick="mostrarConsultaTraslados()"
+        style="height:32px; width:200px; background:#dba526; color:black;">
+  CONSULTAR TRASLADOS
+  </button>
+
+
+  <!-- ✅ CHECKBOX a la izquierda -->
+  <label for="chkPdfTraslado"
+         style="display:inline-flex; align-items:center; gap:4px; line-height:1; cursor:pointer; margin:0; margin-right:auto; margin-left:20px;">
+    <input type="checkbox" id="chkPdfTraslado" checked
+           style="margin:0; width:14px; height:14px;">
+    <span style="margin-left:1500; padding:0;">Descargar comprobante PDF</span>
+  </label>
+
+  </div>
+
+  </div>
+  <div style="display:flex; gap:12px; flex-wrap:wrap;">
+
+    <!-- Inventario origen -->
+
+    
+    <div style="width:520px; background:white; color:black; border-radius:8px; padding:10px; max-height:330px; overflow:auto;">
+    <div style="font-weight:bold; margin-bottom:8px;">Inventario ORIGEN</div>
+    <div id="listaOrigenTraslados"></div>
+    </div>
+
+
+    <!-- Seleccionados -->
+    <div style="flex:1; min-width:380px; background:white; color:black; border-radius:8px; padding:10px;font-size:10px;">
+      <div style="font-weight:bold; margin-bottom:8px;">Seleccionados</div>
+      
+      
+
+      <div id="listaSeleccionadosTraslados" style="max-height:170px; overflow:auto; border:1px solid #eee; padding:0px; margin:0;"></div>
+
+      <label style="display:block; margin-top:10px;">Observación</label>
+      <textarea id="obsTraslados" style="width:97%; height:30px; padding:8px;"></textarea>
+
+      <button id="btnRegistrarTraslado" onclick="confirmarTraslado()" style="margin-top:10px; width:100%; background:#dba526; color:black;">
+        REGISTRAR TRASLADO
+      </button>
+    </div>
+    </div>
+    </div>
+  
+  
+  <!-- ------------------------ -->
+  <!-- ------------------------ -->
+  <!-- VISTA CONSULTA TRASLADOS -->
+  <!-- ------------------------ -->
+  <!-- ------------------------ -->
+  <div id="vistaConsultaTraslados" class="hidden" style="padding:20px;">
+
+  <div style="margin-left:550px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+    <h2 style="color:#dba526; font-size:24px; margin:0;">CONSULTAR TRASLADOS</h2>
+
+    <button onclick="volverDeConsultaTraslados()"
+            style="width:140px; background:#ccc;">
+      VOLVER
+    </button>
+  </div>
+
+  <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:end; margin:12px 0;">
+    <div style= "margin-left:150px;">
+      <label>Producto</label><br>
+      <input id="filtroCT_Producto" type="text" placeholder="Ej: JERINGA"
+             style="width:220px; padding:6px; border-radius:6px;"
+             oninput="debounceConsultarTraslados()">
+    </div>
+
+    <div>
+      <label>Desde</label><br>
+      <input id="filtroCT_Desde" type="date"
+             style="width:160px; padding:6px; border-radius:6px;"
+             onchange="consultarTraslados()">
+    </div>
+
+    <div>
+      <label>Hasta</label><br>
+      <input id="filtroCT_Hasta" type="date"
+             style="width:160px; padding:6px; border-radius:6px;"
+             onchange="consultarTraslados()">
+    </div>
+
+    <div>
+      <label>Responsable</label><br>
+      <input id="filtroCT_Responsable" type="text" placeholder="Ej: FER"
+             style="width:180px; padding:6px; border-radius:6px;"
+             oninput="debounceConsultarTraslados()">
+    </div>
+
+    <div style="flex:1; min-width:220px;">
+      <label>Observación</label><br>
+      <input id="filtroCT_Obs" type="text" placeholder="Texto en observación"
+             style="width:50%; padding:6px; border-radius:6px;"
+             oninput="debounceConsultarTraslados()">
+    </div>
+
+    <button onclick="limpiarFiltrosTraslados(); consultarTraslados()"
+            style="width:140px; background:#ccc; color:black;">
+            
+      LIMPIAR
+    </button>
+  </div>
+
+  <div class="wrapTablaTraslados">
+  <table id="tablaConsultaTraslados" class="tabla-consulta"></table>
+  </div>
+
+  </div>
+
+ <!-- MODAL DETALLE TRASLADO (OCULTO POR DEFECTO) -->
+  <div id="modalDetalleTraslado" class="hidden"
+     style="position:fixed; inset:0; background:rgba(0,0,0,0.4);
+            display:none; justify-content:center; align-items:center; z-index:1100;">
+
+  <div style="background:white; color:#143450; width:1100px; max-width:92vw;
+              border-radius:12px; padding:18px; box-shadow:0 8px 25px rgba(0,0,0,0.2);">
+
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+      <h3 id="tituloDetalleTraslado" style="margin:0;">Detalle</h3>
+
+      <button onclick="cerrarDetalleTraslado()"
+              style="width:140px; background:#ccc; border:none; padding:10px; font-weight:bold; cursor:pointer;">
+        CERRAR
+      </button>
+    </div>
+
+    <div id="contenedorDetalleTraslado" style="margin-top:12px;"></div>
+  </div>
+ </div>
+
+
+
+
+
+
+
+  
+  </div>
+  </div>
+
+
+
+<!-- VISTA ALTA BAJA INVENTARIO -->
+<div id="vistaAltaBaja" class="hidden" style="padding:20px;">
+
+  <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
+    
+    <label style="font-size:10px;">Bodega</label>
+    <div id="abSelectorBodega" style="display:inline-block;"></div>
+
+    <label style="font-size:10px;">Tipo</label>
+    <select id="abTipo" style="height:30px; font-size:10px; padding:4px 6px;">
+      <option value="ALTA">ALTA</option>
+      <option value="BAJA">BAJA</option>
+    </select>
+
+    <input id="abFiltro" type="text" placeholder="Buscar producto..."
+           style="width:260px; height:28px; font-size:10px; padding:4px 8px;">
+
+    <button onclick="salirAltaBaja()" style="width:110px; background:#ccc;">
+      SALIR
+    </button>
+  </div>
+
+  <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; align-items:start;">
+
+    <!-- IZQUIERDA: LISTA DE PRODUCTOS -->
+    <div style="background:white; color:black; border-radius:8px; padding:10px;">
+      <div style="font-weight:bold; margin-bottom:6px;">Lista de Productos</div>
+
+      <div id="abListaProductos"
+           style="max-height:350px; overflow:auto; font-size:10px; border:1px solid #ddd; border-radius:6px;">
+      </div>
+    </div>
+
+    <!-- DERECHA: SELECCIONADOS -->
+    <div style="background:white; color:black; border-radius:8px; padding:10px;">
+      <div style="font-weight:bold; margin-bottom:6px;">Seleccionados</div>
+
+      <div id="abSeleccionados"
+     style="max-height:180px; overflow:auto; font-size:10px; border:1px solid #ddd; border-radius:6px; padding:2px;">
+      </div>
+
+
+      <div style="margin-top:10px;">
+        <label style="font-size:10px; font-weight:bold;">Observación</label>
+        <textarea id="abObs" style="width:97%; height:55px; font-size:10px; padding:8px;"></textarea>
+      </div>
+
+      <div style="margin-top:10px;">
+        <button onclick="confirmarAltaBaja()" style="width:100%; padding:12px; font-weight:bold;">
+          REGISTRAR ALTA/BAJA
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+
+
+  <!-- VISTA CONSULTA REGISTROS INSUMOS -->
+  <div id="vistaConsultaRegistros" class="hidden" style="padding:20px; color:white;">
+
+  <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+    <h2 style="margin-top:1px; font-size:24px;">Consulta de Registros de Insumos</h2>
+
+
+
+    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+      <label>Fecha</label>
+      <input type="date" id="fechaConsulta" style="height:28px;width:12%;">
+
+      <label>Paciente</label>
+      <select id="pacienteConsulta" style="height:28px; min-width:260px;"></select>
+
+      <label>H. Clínica:</label>
+      <span id="hcConsulta" style="font-weight:bold; background:#dba526; color:black; padding:4px 8px; border-radius:6px;">-</span>
+
+      <button onclick="volverDeConsulta()" style="height:30px; width:120px; background:#ccc;">
+        VOLVER
+      </button>
+    </div>
+  </div>
+
+  <hr style="opacity:0.3; margin:15px 0;">
+  <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
+
+  <label style="white-space:nowrap;">Ubicación</label>
+  <select id="filtroUbicacion" style="height:28px; min-width:220px;">
+    <option value="">Todas</option>
+  </select>
+  
+
+  <label style="white-space:nowrap;">Producto</label>
+  <input id="filtroProductoTexto" type="text"
+         placeholder="Buscar producto..."
+         style="height:28px; min-width:260px; padding:0 8px;">
+  </div>
+
+  <div id="tablaConsultaWrap"
+       style="background:white; color:black; border-radius:8px; padding:10px;
+              overflow:auto; max-height:430px;">
+    <div style="opacity:.7;">Seleccione fecha y paciente…</div>
+  </div>
+
+ </div>
+
+
+
+  <!-- VISTA LISTA PRODUCTOS -->
+  <div id="vistaProductos" class="hidden" style="padding:20px;">
+
+    <div style="margin-bottom:15px;">
+      <input type="text" id="filtroProducto"
+             placeholder="Buscar por código o producto..."
+             style="width:300px; padding:12px; font-size:16px; border-radius:6px; border:1px solid #ccc;">
+    </div>
+
+    <div style="text-align:left; margin-bottom:20px;">
+      <button onclick="salirLista()"
+              style="width:325px; padding:12px; font-size:16px; border-radius:6px; border:1px solid #ccc;">
+        SALIR
+      </button>
+    </div>
+
+    <div id="tablaProductos"></div>
+
+  </div>
+
+  <!-- VISTA REGISTRO PRODUCTO -->
+  <div id="vistaRegistroProducto" class="hidden" style="padding:20px; text-align:center;">
+
+    <h2>REGISTRO DE PRODUCTO</h2>
+
+    <div style="margin-top:20px;">
+      <input type="text" id="nuevoProducto"
+             placeholder="Ingresar nombre de producto"
+             style="width:300px; padding:12px; font-size:16px; border-radius:6px; border:1px solid #ccc;">
+    </div>
+
+    <div style="margin-top:20px;">
+      <button onclick="guardarProducto()" style="width:150px; margin-right:10px;">
+        GUARDAR
+      </button>
+
+      <button onclick="cancelarRegistro()" style="width:150px;">
+        CANCELAR
+      </button>
+    </div>
+
+  </div>
+
+  <!-- VISTA ADMISION -->
+  <div id="vistaAdmision" class="hidden" style="padding:20px;">
+    
+
+  <h2>ADMISION DE PACIENTES    
+    <label style="font-weight:normal; font-size:10px; margin-left:180px; width:70px;"># Archivo</label>     
+    <input type="text" id="historiaClinica" style="width:2%;height:3px; margin-left:1px;background:#dba526" readonly><br>
+  </h2>
+
+
+    <input type="text" id="nombrePaciente" style="width:25%;" placeholder="Apellidos y Nombres del Paciente">
+
+    <input type="text" id="cedulaPaciente" style="width:12%;" placeholder="Cédula Paciente (10 dígitos)" maxlength="10">
+    
+    <label style="width:90px;">Estado civil</label>
+    <select id="estadoCivil" style="width:160px; height:30px;">
+     <option value="">Seleccione</option>
+     <option>soltero</option>
+     <option>casado</option>
+     <option>divorciado</option>
+     <option>viudo</option>
+     <option>union libre</option>
+    </select>
+
+    <label style="width:40px;">Sexo</label>
+    <select id="sexo" style="width:40px; height:30px;">
+     <option value="">--</option>
+     <option>H</option>
+     <option>M</option>
+    </select>
+
+    <input type="text" id="telefonoFijo" style="width:100px;" placeholder="Teléfono fijo">
+    
+    <input type="text" id="telefonoCelular" style="width:100px;" placeholder="Teléfono celular">
+
+    <input type="text" id="correo" style="width:220px;" placeholder="Correo">
+
+
+    <br>
+
+    <input type="text" id="nombreFamiliar" style="width:25%;" placeholder="Apellidos y Nombres del Familiar">
+
+    <input type="text" id="cedulaFamiliar" style="width:12%;" placeholder="Cédula Familiar (10 dígitos)" maxlength="10">
+    
+    <label style="width:95px;">F. nacimiento</label>
+    <input type="date" id="fechaNacimiento" style="width:140px;">
+
+    <label style="width:45px;">Edad</label>
+    <input type="text" id="edad" style="width:60px; background:#dba526;" readonly>
+
+    <label style="margin-left:25px; width:120px;">Lugar nacimiento</label>
+    <input type="text" id="lugarNacimiento" style="width:260px;" placeholder="Lugar nacimiento">
+    
+    <br>
+    
+    <label>Fecha procedimiento</label>
+    <input type="date" id="fechaProcedimiento"style="width:10%;">
+    
+    <label>Reclutador</label>
+    <select id="reclutador" style= "width:12.4%;height:40px;"></select>
+     <input type="text" id="provincia" style="margin-left:20px; width:160px;" placeholder="Provincia">
+
+    <input type="text" id="canton" style="margin-left:10px; width:160px;" placeholder="Cantón">
+
+    <input type="text" id="parroquia" style="margin-left:10px; width:160px;" placeholder="Parroquia">
+
+    <input type="text" id="barrio" style="margin-left:10px; width:200px;" placeholder="Barrio">
+    
+    
+    <br>
+
+    <input type="text" id="dispensario" style="width:38.5%;" placeholder="Dispensario">
+
+    <input type="text" id="callePrincipal" style="margin-left:20px; width:160px;" placeholder="Calle principal">
+
+    <input type="text" id="calleSecundaria" style="margin-left:10px; width:160px;" placeholder="Calle secundaria">
+
+    <input type="text" id="referencia" style="margin-left:10px; width:160px;" placeholder="Referencia">
+
+    <input type="text" id="ocupacion" style="margin-left:10px; width:200px;" placeholder="Ocupación">
+
+    
+    <br>
+
+    <input type="text" id="organizacion" style="width:38.5%;" placeholder="Organización">
+    
+    <input type="text" id="parentezcoFamiliar" style="margin-left:20px; width:160px;" placeholder="Parentezco familiar">
+
+    <input type="text" id="direccionFamiliar" style="margin-left:10px; width:350px;" placeholder="Dirección familiar">
+
+    <input type="text" id="telefonoFamiliar" style="margin-left:10px; width:200px;" placeholder="Teléfono familiar">
+
+
+    <br>
+    
+    <label>Tipo de seguro</label>
+    <select id="tipoSeguro" style= "width:12.4%;height:30px;" ></select>
+
+    <label>Tipo de Afiliado</label>
+    <select id="tipoAfiliado" style= "width:12%;height:30px;"></select>
+
+    <hr style="opacity:.25; margin:12px 0;">
+
+   <!-- NUEVOS DATOS AGREGADOS EN VISTA ADMISION -->
+
+  <div style="display:flex; justify-content:center; margin-top:20px;">
+    <button id="btnGuardarAdmision" onclick="guardarAdmision()" style="width:200px;">
+      GUARDAR
+    </button>
+
+    <button onclick="salirAdmision()" style="margin-left:10px; width:200px;">
+      SALIR
+    </button>
+  </div>
+
+</div>
+
+<!-- VISTA REGISTRO QUIROFANO -->
+<div id="vistaRegistroQuirofano" class="hidden" style="padding:20px; color:white;">
+
+  <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+    <h2 id="tituloRegistroInsumos" style="margin-top:1px; font-size:24px;">Registro de Insumos Quirofano</h2>
+    
+     <div id="selectorBodegaQuiContainer" style="height:28px; font-size:10px; min-width:260px;"></div>
+
+    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+      <label style="font-size:10px;">Fecha</label>
+      <input type="date" id="fechaQuirofano" style="width:12%; height:10px; font-size:10px;">
+
+      <label style="font-size:10px;">Paciente</label>
+      <select id="pacienteQuirofano" style="height:28px; font-size:10px; min-width:260px;"></select>
+
+      <label style="font-size:10px;">H. Clínica:</label>
+      <span id="hcQuirofano" style="font-size:10px; font-weight:bold; background:#dba526; color:black; padding:4px 8px; border-radius:6px;">-</span>
+
+      <button onclick="volverQuirofano()" style="height:30px; font-size:10px; width:90px; background:#ccc;">VOLVER</button>
+
+      
+
+    </div>
+  </div>
+
+  <hr style="opacity:0.3; margin:15px 0;">
+
+  <div style="display:flex; gap:12px;">
+
+    <!-- IZQUIERDA: INVENTARIO -->
+    <div style="flex:1; min-width:380px;">
+
+     
+
+      <input type="text" id="filtroInventarioQui"
+        placeholder="Buscar en inventario..."
+        style="width:715px; padding:10px; font-size:10px; border-radius:6px; border:1px solid #ccc;">
+
+      <div id="listaInventarioQui"
+        style="margin-top:10px; background:white; color:black; border-radius:8px; padding:10px;
+               height:305px; overflow:auto; font-size:10px;">
+      </div>
+
+    </div>
+
+    <!-- DERECHA: SELECCIONADOS -->
+    <div style="flex:1; min-width:380px;">
+
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="margin:0; font-size:12px;">Insumos seleccionados</h3>
+
+        
+        
+        <button onclick="abrirConsultaRegistros()" style="height:30px; font-size:10px; width:140px; background:#dba526; color:black;">
+        CONSULTAR REGISTROS
+        </button>
+        <button onclick="confirmarRegistroQuirofano()"
+          style="height:30px; font-size:10px; width:120px; background:#dba526; color:black;">
+          REGISTRAR
+        </button>
+      </div>
+
+      <div id="listaSeleccionadosQui"
+        style="margin-top:10px; background:white; color:black; border-radius:8px; padding:10px;
+               height:325px; overflow:auto; font-size:10px;">
+        <div style="opacity:0.7;">Seleccione productos desde la lista izquierda…</div>
+      </div>
+
+    </div>
+
+  </div>
+</div>
+
+
+  <!-- VISTA BITACORA -->
+  <div id="vistaBitacora" class="hidden" style="padding:20px;">
+
+  <h2>BITÁCORA DEL SISTEMA</h2>
+
+  
+  <div style="margin-bottom:20px; display:flex; gap:10px; flex-wrap:wrap;">
+
+    <input type="date" id="fechaInicio"
+      style="width:140px; padding:6px; border-radius:6px; border:1px solid #ccc; font-size:13px;">
+
+    <input type="date" id="fechaFin"
+      style="width:140px; padding:6px; border-radius:6px; border:1px solid #ccc; font-size:13px;">
+
+    <select id="filtroUsuario" style="padding:8px; border-radius:6px; border:1px solid #ccc;">
+      <option value="">Todos los usuarios</option>
+    </select>
+
+    <button onclick="aplicarFiltroBitacora()" style="width:150px;">
+      FILTRAR
+    </button>
+
+    <button onclick="cerrarBitacora()" style="width:150px;">
+      VOLVER
+    </button>
+
+  </div>
+
+  <div id="tablaBitacora"></div>
+
+</div>
+
+
+
+ <!-- VISTA INVENTARIO -->
+ <div id="vistaInventario" class="hidden" style="padding:20px;">
+
+  <!-- Selector bodega -->
+  <div id="selectorBodegaContainer" style="margin-left:240px; margin-bottom:15px;"></div>
+
+  <!-- Filtro POR PRODUCTO Y POR ALERTAS -->
+  <div style="margin-left:240px; margin-bottom:1px; margin-top:2px;">
+    <input type="text" id="filtroInventario"
+      placeholder="Buscar producto..."
+      style="width:300px; padding:10px;">
+
+      <label style="color:white; font-weight:bold;">Filtro:</label>
+      <select id="filtroAlertaInventario"
+        onchange="aplicarFiltroInventario()"
+        style="height:30px; padding:4px 8px; border-radius:6px;">
+        <option value="TODOS">Todos</option>
+        <option value="ALERTA">Solo alertas (CERO / MINIMO)</option>
+        <option value="PRIMERO">Alertas primero</option>
+      </select>
+
+      <!-- Botón salir -->
+        <button onclick="salirInventario()" style="margin-left: 50px; width:150px;">
+        ↩ SALIR
+        </button>
+
+
+
+  </div>
+
+  </div>
+
+  <div id="tablaInventario"></div>
+
+ </div>
+
+
+
+   
+
+   <div id="tablaBitacora"></div>
+
+  
+
+
+  <!-- MENU PRINCIPAL -->
+  <div class="menu" id="contenedorMenu"></div>
+
+  <!-- MODAL MENSAJES -->
+  <div id="modalMensaje"
+     style="position:fixed; top:0; left:0; width:100%; height:100%;
+            background:rgba(0,0,0,0.4);
+            display:none;
+            justify-content:center;
+            align-items:center;
+            z-index:1000;">
+
+  <div style="background:white;
+              padding:30px;
+              border-radius:10px;
+              width:360px;
+              text-align:center;
+              color:#143450;
+              box-shadow:0 8px 25px rgba(0,0,0,0.2);
+              animation:fadeIn 0.2s ease;">
+
+    <div id="iconoModal"
+         style="font-size:50px; margin-bottom:10px; color:#2ecc71;">
+      ✔
+    </div>
+
+    <h3 id="tituloModal"></h3>
+    <p id="textoModal"></p>
+
+    <button onclick="cerrarModal()"
+            style="background:#143450;
+                   color:white;
+                   padding:10px 20px;
+                   border-radius:6px;">
+      ACEPTAR
+    </button>
+
+  </div>
+  </div>
+
+
+  <!-- MODAL CONFIRMACION -->
+  <div id="modalConfirmacion"
+     style="position:fixed; top:0; left:0; width:100%; height:100%;
+            background:rgba(0,0,0,0.4);
+            display:none;
+            justify-content:center;
+            align-items:center;
+            z-index:1000;">
+
+  <div style="background:white;
+              padding:30px;
+              border-radius:10px;
+              width:360px;
+              text-align:center;
+              color:#143450;
+              box-shadow:0 8px 25px rgba(0,0,0,0.2);">
+
+    <h3 id="tituloConfirmacion"></h3>
+    <div id="textoConfirmacion" style="margin-bottom:20px;"></div>
+
+    <div style="display:flex; justify-content:center; gap:10px;">
+      <button id="btnAceptarConfirmacion" onclick="confirmarAccion()" style="background:#143450; color:white; width:120px;">
+        ACEPTAR
+      </button>
+
+      <button onclick="cerrarConfirmacion()" style="background:#ccc; width:120px;">
+        CANCELAR
+      </button>
+    </div>
+
+  </div>
+ </div>
+
+
+
+
+
+<script>
+let verTodasBodegas = false;
+let bodegaAsignada = "";
+let inventarioGlobal = [];
+
+let accionPendiente = null;
+let codigoPendiente = null;
+let usuarioActivo = "";
+let permisoEditarEliminar = false;
+let registroCtx = { tipo: "QUI", titulo: "Registro de Insumos Quirofano" };
+let consultaHeaders = [];
+let consultaRowsAll = [];   // todas las filas devueltas
+
+
+
+// Cargar logo
+google.script.run.withSuccessHandler(function(data){
+  document.getElementById("logoLogin").src = data;
+  document.getElementById("logoMenu").src = data;
+}).obtenerLogo();
+
+function entrar(){
+
+  const u = document.getElementById("usuario").value;
+  const c = document.getElementById("clave").value;
+
+  google.script.run.withSuccessHandler(function(res){
+
+    if(!res.success){
+      document.getElementById("mensaje").innerText="Usuario o Clave incorrectos";
+      return;
+    }
+
+    usuarioActivo = res.usuario;
+    permisoEditarEliminar = Boolean(res.permisos.editarEliminarProductos);
+    verTodasBodegas = Boolean(res.permisos.verTodasBodegas);
+    bodegaAsignada = res.permisos.bodegaAsignada || "";
+
+    document.getElementById("loginBox").classList.add("hidden");
+    document.getElementById("menuPrincipal").classList.remove("hidden");
+
+    document.getElementById("nombreUsuario").innerText = res.usuario;
+
+    construirMenu(res.permisos);
+    
+
+    // Esperar a que el menú se dibuje
+    setTimeout(function(){
+    actualizarContadorAlertas();
+    }, 300);
+
+
+    
+  }).validarLogin(u,c);
+
+  
+
+
+}
+
+
+
+
+
+
+
+function construirMenu(permisos){
+
+  const menu = document.getElementById("contenedorMenu");
+  menu.innerHTML="";
+
+  const opciones = {
+    listaProductos:"LISTA DE PRODUCTOS",
+    registroProducto:"REGISTRO DE PRODUCTO",
+    inventario:"INVENTARIO",
+    registroPre:"REGISTRO PRE",
+    registroQuirofano:"REGISTRO QUIROFANO",
+    registroPost:"REGISTRO POST",
+    registroHospitalizacion:"REGISTRO HOSPITALIZACION",
+    registroUci:"REGISTRO UCI",
+    registroGuardias:"REGISTRO GUARDIAS",
+    ingresarCompra:"INGRESAR COMPRA",
+    traslados:"TRASLADOS DE BODEGA",
+    altaBaja:"ALTA BAJA INVENTARIO",
+    admision:"ADMISION",
+    reportes:"REPORTES",
+    bitacora:"BITACORA",
+    listaCompras:"LISTA DE COMPRAS",
+    cxp:"CXP",
+    listaPagos:"LISTA DE PAGOS",
+    registrarPagos:"REGISTRAR PAGOS",
+    bodegas:"BODEGAS",
+    proveedores:"PROVEEDORES",
+    guardias:"GUARDIAS",
+    configuracion:"CONFIGURACION DE SISTEMA",
+    
+  };
+
+  for(let key in opciones){
+    if(permisos[key]){
+      const div = document.createElement("div");
+      div.className="btn";
+      div.innerText=opciones[key];
+
+      if(key === "listaProductos"){
+      div.onclick = function(){
+      mostrarListaProductos();
+     };
+     }
+
+     if(key === "registroProducto"){
+     div.onclick = function(){
+     mostrarRegistroProducto();
+     };
+     }
+
+     if(key === "bitacora"){
+     div.onclick = function(){
+     mostrarBitacora();
+     };
+     }
+
+     if(key === "inventario"){
+     div.onclick = function(){
+     mostrarInventario();
+     };
+     div.dataset.menu = "inventario"; // 👈 AQUI
+     }
+
+     if(key === "admision"){
+     div.onclick = function(){
+     mostrarAdmision();
+     };
+     }
+
+     
+     if(key === "registroQuirofano"){
+     div.onclick = function(){
+     mostrarRegistroQuirofanoQ();
+     };
+     }
+
+     if(key === "registroPost"){
+     div.onclick = function(){ mostrarRegistroPost(); };
+     }
+
+     if(key === "registroUci"){
+     div.onclick = function(){ mostrarRegistroUci(); };
+     }
+
+     if(key === "registroPre"){
+     div.onclick = function(){ mostrarRegistroPre(); };
+     }
+
+     if(key === "registroHospitalizacion"){
+     div.onclick = function(){ mostrarRegistroHospi(); };
+     }
+
+     if(key === "altaBaja"){
+     div.onclick = function(){
+     mostrarAltaBaja();
+     };
+     }
+
+     if(key === "traslados"){
+     div.onclick = function(){
+     mostrarTraslados();
+     };
+     }
+
+
+
+
+
+
+
+
+      menu.appendChild(div);
+
+    }
+  }
+
+  const cerrar = document.createElement("div");
+  cerrar.className="btn";
+  cerrar.innerText="CERRAR SESION";
+  cerrar.onclick=function(){ cerrarSesion(); };
+  menu.appendChild(cerrar);
+}
+function cerrarSesion(){
+
+  // Ocultar menú
+  document.getElementById("menuPrincipal").classList.add("hidden");
+
+  // Mostrar login
+  document.getElementById("loginBox").classList.remove("hidden");
+
+  // Limpiar campos
+  document.getElementById("usuario").value="";
+  document.getElementById("clave").value="";
+  document.getElementById("mensaje").innerText="";
+
+  // Limpiar menú generado
+  document.getElementById("contenedorMenu").innerHTML="";
+
+}
+
+let productosGlobal = [];
+
+function mostrarListaProductos(){
+
+  document.getElementById("contenedorMenu").classList.add("hidden");
+  document.getElementById("vistaProductos").classList.remove("hidden");
+
+  google.script.run.withSuccessHandler(function(data){
+
+    productosGlobal = data;
+    renderTabla(data);
+
+  }).obtenerListaProductos();
+}
+
+
+function renderTabla(data){
+
+  const cont = document.getElementById("tablaProductos");
+
+  if(data.length === 0){
+    cont.innerHTML="<p>No hay productos registrados</p>";
+    return;
+  }
+
+     let tabla = `
+     <div style="max-height:340px; overflow:auto; border:1px solid #ccc; border-radius:6px;">
+     <table style="width:100%; border-collapse:collapse; background:white; color:black; font-size:14px; line-height:12px;">
+
+      <tr style="background:#dba526; font-weight:bold;">
+        <td style="padding:8px; border:1px solid #ccc;">CODIGO</td>
+        <td style="padding:8px; border:1px solid #ccc;">PRODUCTO</td>
+        ${permisoEditarEliminar ? 
+        '<td style="padding:8px; border:1px solid #ccc; width:90px; text-align:center;">ACCIONES</td>' 
+        : ''}
+
+      </tr>
+  `;
+
+  data.forEach(function(fila){
+
+    tabla += `
+      <tr>
+        <td style="padding:8px; border:1px solid #ccc;">${fila[0]}</td>
+        <td style="padding:8px; border:1px solid #ccc;">${fila[1]}</td>
+        
+
+    `;
+
+    if(permisoEditarEliminar){
+      tabla += `
+        <td style="padding:5px; border:1px solid #ccc; width:90px; text-align:center; white-space:nowrap;">
+          <button onclick="editarProducto('${fila[0]}')" style="width:100px;background:#143450;color:white;border:none;padding:5px;">✏</button>
+          <button onclick="eliminarProducto('${fila[0]}')" style="width:100px;background:red;color:white;border:none;padding:5px;">🗑</button>
+        </td>
+      `;
+    }
+
+    tabla += `</tr>`;
+  });
+
+  tabla += "</table></div>";
+
+
+  cont.innerHTML = tabla;
+}
+
+
+function filtrarProductos(){
+
+  const texto = document.getElementById("filtroProducto").value.toLowerCase();
+
+  const filtrados = productosGlobal.filter(function(fila){
+    return fila[0].toString().toLowerCase().includes(texto) ||
+           fila[1].toString().toLowerCase().includes(texto);
+
+  });
+
+  renderTabla(filtrados);
+}
+
+function salirLista(){
+
+  // limpiar filtro
+  document.getElementById("filtroProducto").value="";
+
+  // limpiar tabla
+  document.getElementById("tablaProductos").innerHTML="";
+
+  // ocultar vista productos
+  document.getElementById("vistaProductos").classList.add("hidden");
+
+  // mostrar menu
+  document.getElementById("contenedorMenu").classList.remove("hidden");
+}
+
+document.addEventListener("DOMContentLoaded", function(){
+
+  const filtro = document.getElementById("filtroProducto");
+
+  filtro.addEventListener("keyup", function(){
+
+    const texto = this.value.toLowerCase();
+
+    const filtrados = productosGlobal.filter(function(fila){
+      return fila[0].toString().toLowerCase().includes(texto) ||
+             fila[1].toString().toLowerCase().includes(texto);
+    });
+
+    renderTabla(filtrados);
+
+  });
+
+
+
+});
+
+
+
+function editarProducto(codigo){
+
+  codigoPendiente = codigo;
+  accionPendiente = "editar";
+
+  document.getElementById("tituloConfirmacion").innerText = "Editar Producto";
+  document.getElementById("textoConfirmacion").innerHTML = `
+    <input type="text" id="nuevoNombreEditar"
+           placeholder="Nuevo nombre"
+           style="width:100%; padding:8px; margin-top:10px;">
+  `;
+
+  document.getElementById("modalConfirmacion").style.display = "flex";
+}
+
+
+
+function eliminarProducto(codigo){
+
+  codigoPendiente = codigo;
+  accionPendiente = "eliminar";
+
+  document.getElementById("tituloConfirmacion").innerText = "Eliminar Producto";
+  document.getElementById("textoConfirmacion").innerText =
+    "¿Seguro que deseas eliminar este producto?";
+
+  document.getElementById("modalConfirmacion").style.display = "flex";
+}
+
+
+function mostrarRegistroProducto(){
+
+  document.getElementById("contenedorMenu").classList.add("hidden");
+  document.getElementById("vistaRegistroProducto").classList.remove("hidden");
+
+  document.getElementById("nuevoProducto").value="";
+  document.getElementById("nuevoProducto").focus();
+}
+
+function cancelarRegistro(){
+
+  document.getElementById("vistaRegistroProducto").classList.add("hidden");
+  document.getElementById("contenedorMenu").classList.remove("hidden");
+}
+
+function guardarProducto(){
+
+  const nombre = document.getElementById("nuevoProducto").value.trim();
+
+  if(nombre === ""){
+    mostrarModal("Error", "Debe ingresar un nombre", "error");
+    return;
+  }
+
+  google.script.run.withSuccessHandler(function(){
+    actualizarContadorAlertas();  // 🔥 AQUÍ
+
+    mostrarModal("Éxito", "Producto guardado correctamente", "success");
+    
+
+
+
+    document.getElementById("nuevoProducto").value="";
+
+  }).guardarNuevoProducto(nombre, usuarioActivo);
+
+}
+
+
+function mostrarModal(titulo, mensaje, tipo="success"){
+
+  document.getElementById("tituloModal").innerText = titulo;
+  document.getElementById("textoModal").innerText = mensaje;
+
+  const icono = document.getElementById("iconoModal");
+
+  if(tipo === "success"){
+    icono.innerHTML = "✔";
+    icono.style.color = "#2ecc71";
+  }
+
+  if(tipo === "error"){
+    icono.innerHTML = "✖";
+    icono.style.color = "#e74c3c";
+  }
+
+  const modal = document.getElementById("modalMensaje");
+  modal.style.display = "flex";
+  modal.classList.remove("hidden");
+}
+
+function cerrarModal(){
+  const modal = document.getElementById("modalMensaje");
+  modal.style.display = "none";
+  modal.classList.add("hidden");
+}
+
+function mostrarBitacora(){
+
+  document.getElementById("contenedorMenu").classList.add("hidden");
+  document.getElementById("vistaBitacora").classList.remove("hidden");
+
+  google.script.run.withSuccessHandler(function(data){
+
+    console.log("DATA BITACORA:", data);
+
+    window.bitacoraGlobal = data;
+
+    renderBitacora(data);
+    cargarUsuariosBitacora(data);
+
+  }).obtenerBitacora();
+}
+
+
+
+
+function cerrarBitacora(){
+
+  // 🔹 Limpiar filtros
+  document.getElementById("fechaInicio").value = "";
+  document.getElementById("fechaFin").value = "";
+  document.getElementById("filtroUsuario").value = "";
+
+  // 🔹 Restaurar tabla completa
+  if(window.bitacoraGlobal){
+    renderBitacora(window.bitacoraGlobal);
+  }
+
+  // 🔹 Ocultar vista
+  document.getElementById("vistaBitacora").classList.add("hidden");
+
+  // 🔹 Mostrar menú
+  document.getElementById("contenedorMenu").classList.remove("hidden");
+}
+
+
+
+
+
+function cargarUsuariosBitacora(data){
+
+  const select = document.getElementById("filtroUsuario");
+
+  // 🔥 LIMPIAR completamente el select
+  select.innerHTML = '<option value="">Todos los usuarios</option>';
+
+  if(!data || data.length === 0) return;
+
+  const usuariosUnicos = [...new Set(data.map(f => f[1]).filter(u => u && u !== ""))];
+
+  usuariosUnicos.sort();
+
+  usuariosUnicos.forEach(usuario=>{
+    const option = document.createElement("option");
+    option.value = usuario;
+    option.textContent = usuario;
+    select.appendChild(option);
+  });
+}
+
+
+function aplicarFiltroBitacora(){
+
+  let data = window.bitacoraGlobal || [];
+
+  const fechaInicio = document.getElementById("fechaInicio").value;
+  const fechaFin = document.getElementById("fechaFin").value;
+  const usuario = document.getElementById("filtroUsuario").value;
+
+  const filtrado = data.filter(fila => {
+
+    // 🔥 Convertimos fecha manualmente
+    let partes = fila[0].split(" ");
+    let fechaParte = partes[0].split("/");
+    let horaParte = partes[1] || "00:00:00";
+
+    let fechaFila = new Date(
+      fechaParte[2],            // año
+      fechaParte[1] - 1,        // mes (0-11)
+      fechaParte[0],            // día
+      ...horaParte.split(":")
+    );
+
+    let cumpleFecha = true;
+    let cumpleUsuario = true;
+
+    if(fechaInicio){
+      cumpleFecha = fechaFila >= new Date(fechaInicio);
+    }
+
+    if(fechaFin){
+      let fin = new Date(fechaFin);
+      fin.setHours(23,59,59,999);
+      cumpleFecha = cumpleFecha && fechaFila <= fin;
+    }
+
+    if(usuario){
+      cumpleUsuario = fila[1] === usuario;
+    }
+
+    return cumpleFecha && cumpleUsuario;
+  });
+
+  renderBitacora(filtrado);
+}
+
+
+function renderBitacora(data){
+
+  const cont = document.getElementById("tablaBitacora");
+
+  if(!data || data.length === 0){
+    cont.innerHTML = "<p>No hay registros</p>";
+    return;
+  }
+
+  let tabla = `
+    <div style="max-height:330px; overflow:auto; border:1px solid #ccc; border-radius:8px; background:white;">
+      <table style="width:100%; border-collapse:collapse; color:black; font-size:12px;">
+        <tr style="background:#dba526; font-weight:bold;">
+          <th style="position:sticky; top:0; z-index:5; background:#dba526; color:#143450; border:1px solid #bbb; padding:6px;">FECHA</th>
+          <th style="position:sticky; top:0; z-index:5; background:#dba526; color:#143450; border:1px solid #bbb; padding:6px;">USUARIO</th>
+          <th style="position:sticky; top:0; z-index:5; background:#dba526; color:#143450; border:1px solid #bbb; padding:6px;">MODULO</th>
+          <th style="position:sticky; top:0; z-index:5; background:#dba526; color:#143450; border:1px solid #bbb; padding:6px;">ACCION</th>
+          <th style="position:sticky; top:0; z-index:5; background:#dba526; color:#143450; border:1px solid #bbb; padding:6px;">CODIGO</th>
+          <th style="position:sticky; top:0; z-index:5; background:#dba526; color:#143450; border:1px solid #bbb; padding:6px;">ANTERIOR</th>
+          <th style="position:sticky; top:0; z-index:5; background:#dba526; color:#143450; border:1px solid #bbb; padding:6px;">NUEVO</th>
+        </tr>
+  `;
+
+  data.slice().reverse().forEach((fila, i) => {
+
+    // ✅ opcional: zebra para diferenciar filas
+    const zebra = (i % 2 === 0) ? "background:#fff;" : "background:#f6f8fb;";
+
+    tabla += `
+      <tr style="${zebra}">
+        <td style="border:1px solid #ddd; padding:6px;">${fila[0] || ""}</td>
+        <td style="border:1px solid #ddd; padding:6px;">${fila[1] || ""}</td>
+        <td style="border:1px solid #ddd; padding:6px;">${fila[2] || ""}</td>
+        <td style="border:1px solid #ddd; padding:6px;">${fila[3] || ""}</td>
+        <td style="border:1px solid #ddd; padding:6px;">${fila[4] || ""}</td>
+        <td style="border:1px solid #ddd; padding:6px;">${fila[5] || ""}</td>
+        <td style="border:1px solid #ddd; padding:6px;">${fila[6] || ""}</td>
+      </tr>
+    `;
+  });
+
+  tabla += `
+      </table>
+    </div>
+  `;
+
+  cont.innerHTML = tabla;
+}
+
+
+function confirmarAccion(){
+
+// =============================
+  // ✅ TRASLADO BODEGA (anti doble click)
+  // =============================
+  if(accionPendiente === "traslado_bodega"){
+
+    // ✅ evita doble click en ACEPTAR
+    if(!lockAction("traslado_guardar", "btnAceptarConfirmacion", "GUARDANDO...")) return;
+
+    const deseaPdf = document.getElementById("chkPdfTraslado")?.checked === true;
+
+    google.script.run
+      .withSuccessHandler(function(resp){
+
+        cerrarConfirmacion(); // aquí ya desbloqueas también
+
+        const no = resp && resp.noTraslado ? resp.noTraslado : "";
+
+        mostrarModal("Éxito", "Traslado registrado correctamente" + (no ? (" | N°: " + no) : ""), "success");
+
+        cargarInventarioOrigen();
+        actualizarContadorAlertas();
+
+        seleccionTraslados = [];
+        renderSeleccionadosTraslados();
+        document.getElementById("obsTraslados").value = "";
+
+        if(deseaPdf){
+          google.script.run
+            .withSuccessHandler(function(pdf){
+              descargarArchivoBase64_(pdf.base64, pdf.fileName, "application/pdf");
+            })
+            .withFailureHandler(function(err){
+              mostrarModal("Aviso", "Traslado guardado, pero no se pudo generar el PDF: " +
+                ((err && err.message) ? err.message : String(err)), "error");
+            })
+            .generarPdfTrasladoBodega(window.payloadTraslado, no);
+        }
+
+      })
+      .withFailureHandler(function(err){
+        // si falla, desbloquea el botón aceptar
+        unlockAction("traslado_guardar", "btnAceptarConfirmacion");
+        mostrarModal("Error", (err && err.message) ? err.message : String(err), "error");
+      })
+      .registrarTrasladoBodega(window.payloadTraslado);
+
+    return;
+  }
+
+
+
+
+  if(accionPendiente === "altaBajaRegistrar"){
+
+    if(!lockAction("altaBaja", "btnAceptarConfirmacion", "REGISTRANDO...")) return;
+
+  const payload = {
+    tipo: document.getElementById("abTipo").value, // ALTA o BAJA
+    bodega: abBodega,
+    obs: document.getElementById("abObs").value || "",
+    usuario: usuarioActivo,
+    items: abItems.map(x => ({
+      codigo: x.codigo,
+      producto: x.producto,
+      cantidad: Number(x.cantidad || 0)
+    }))
+  };
+
+  google.script.run
+    .withFailureHandler(function(err){
+      mostrarModal("Error", (err && err.message) ? err.message : String(err), "error");
+      unlockAction("altaBaja", "btnAceptarConfirmacion");
+
+    })
+    .withSuccessHandler(function(resp){
+      cerrarConfirmacion();
+      mostrarModal("Éxito","Registro guardado correctamente","success");
+
+      // limpiar pero quedarte en este menú
+      abItems = [];
+      document.getElementById("abObs").value = "";
+      renderABSeleccionados();
+
+      // refrescar badge inventario si aplica
+      actualizarContadorAlertas();
+
+      unlockAction("altaBaja", "btnAceptarConfirmacion");
+
+    })
+    .registrarAltaBajaInventario(payload);
+
+  return;
+}
+
+
+  if(accionPendiente === "editar"){
+
+    const nuevoNombre =
+      document.getElementById("nuevoNombreEditar").value.trim();
+
+    if(nuevoNombre === ""){
+      mostrarModal("Error","Debe ingresar un nombre","error");
+      return;
+    }
+
+    google.script.run.withSuccessHandler(function(){
+
+      cerrarConfirmacion();
+      mostrarModal("Éxito","Producto actualizado","success");
+      actualizarContadorAlertas();  // 🔥 AQUÍ
+      mostrarListaProductos();
+
+    }).actualizarNombreProductoGlobal(codigoPendiente, nuevoNombre);
+  }
+
+  if(accionPendiente === "eliminar"){
+
+    google.script.run.withSuccessHandler(function(){
+
+      cerrarConfirmacion();
+      mostrarModal("Éxito","Producto eliminado","success");
+      actualizarContadorAlertas();  // 🔥 AQUÍ
+      mostrarListaProductos();
+
+    }).eliminarProducto(codigoPendiente,usuarioActivo);
+  }
+    if(accionPendiente === "registrar_quirofano"){
+    if(!lockAction("descargo", "btnAceptarConfirmacion", "REGISTRANDO...")) return;
+
+    const fechaISO = document.getElementById("fechaQuirofano").value;
+    const sel = document.getElementById("pacienteQuirofano");
+    const opt = sel.options[sel.selectedIndex];
+    const paciente = sel.value;
+    const hc = opt ? opt.dataset.hc : "";
+
+    const items = Object.values(seleccionadosQui).map(it=>({
+      producto: it.producto,
+      cantidad: Number(it.cantidad || 0),
+      observacion: it.observacion || ""
+    }));
+
+    const payload = {
+    tipo: registroCtx.tipo,   // ✅ QUI / POST / UCI / HOSPI /PRE
+    fechaISO: fechaISO,
+    hc: hc,
+    paciente: paciente,
+    bodega: bodegaQuiActual,
+    usuario: usuarioActivo,
+    items: items
+    };
+
+
+    google.script.run.withSuccessHandler(function(resp){
+
+      cerrarConfirmacion();
+
+      // Modal éxito (descargo + HC)
+      mostrarModal(
+        "Éxito",
+        "Descargo registrado (" + resp.tipo + "). N°: " + resp.descargo + " | H.C: " + resp.hc,
+        "success"
+      );
+       
+      // ✅ refrescar badge de alertas en INVENTARIO
+      actualizarContadorAlertas();
+
+      // Limpiar y mantenerse en el menú
+      const fechaMantener = document.getElementById("fechaQuirofano").value;
+      limpiarQuirofano();
+      document.getElementById("fechaQuirofano").value = fechaMantener;
+
+      // recargar pacientes e inventario
+      cargarPacientesQuirofanoPorFecha();
+      if(verTodasBodegas){
+        cargarSelectorBodegasQuirofano();
+      }else{
+        bodegaQuiActual = bodegaAsignada || "";
+        cargarInventarioQuirofano(bodegaQuiActual);
+      }
+        unlockAction("descargo", "btnAceptarConfirmacion");
+      })
+      .withFailureHandler(function(err){
+        mostrarModal("Error", (err && err.message) ? err.message : String(err), "error");
+        unlockAction("descargo", "btnAceptarConfirmacion");
+
+    }).registrarDescargoInsumos(payload);
+    return;
+
+
+  }
+
+}
+
+
+function cerrarConfirmacion(){
+  document.getElementById("modalConfirmacion").style.display = "none";
+  accionPendiente = null;
+  codigoPendiente = null;
+
+    unlockAction("traslado_guardar", "btnAceptarConfirmacion");
+  unlockAction("traslado_pre", "btnRegistrarTraslado");
+
+  unlockAction("altaBaja", "btnAceptarConfirmacion");
+  unlockAction("descargo", "btnAceptarConfirmacion");
+
+   // ✅ por seguridad, re-habilita el botón aceptar siempre
+  const btn = document.getElementById("btnAceptarConfirmacion");
+  if(btn){
+    btn.disabled = false;
+    btn.style.opacity = "1";
+    btn.style.cursor = "pointer";
+    if(btn.dataset.txtOriginal) btn.innerText = btn.dataset.txtOriginal;
+  }
+
+  // ✅ limpia locks por si algo quedó colgado
+  for (const k in locks) locks[k] = false;
+}
+
+function mostrarInventario(){
+
+  document.getElementById("contenedorMenu").classList.add("hidden");
+  document.getElementById("vistaInventario").classList.remove("hidden");
+
+  document.getElementById("filtroInventario").value = "";
+
+  if(verTodasBodegas){
+      cargarSelectorBodegas();
+  } else {
+      document.getElementById("selectorBodegaContainer").innerHTML = "";
+      cargarInventario(bodegaAsignada);
+  }
+}
+
+
+function cargarSelectorBodegas(){
+
+  google.script.run.withSuccessHandler(function(lista){
+
+    const cont = document.getElementById("selectorBodegaContainer");
+
+    let html = `
+      <select id="selectorBodega"
+              onchange="cambiarBodega()"
+              style="padding:8px; border-radius:6px;">
+    `;
+
+    lista.forEach(b=>{
+      html += `<option value="${b}">${b}</option>`;
+    });
+
+    html += `</select>`;
+
+    cont.innerHTML = html;
+
+    if(lista.length > 0){
+      cargarInventario(lista[0]);
+    }
+
+  }).obtenerBodegas();
+}
+
+
+function cambiarBodega(){
+  const bodega = document.getElementById("selectorBodega").value;
+  cargarInventario(bodega);
+}
+
+
+function cargarInventario(bodega){
+
+  google.script.run.withSuccessHandler(function(data){
+
+    inventarioGlobal = data || [];
+    window.inventarioData = inventarioGlobal;   // ✅ ahora sí existe
+
+    // ✅ aplica el filtro seleccionado (TODOS/ALERTA/PRIMERO)
+    aplicarFiltroInventario();
+
+  }).obtenerInventario(bodega);
+}
+
+
+
+function renderInventario(data){
+
+  const cont = document.getElementById("tablaInventario");
+
+  if(data.length <= 1){
+    cont.innerHTML = "<p>No hay registros</p>";
+    return;
+  }
+
+  let tabla = `
+    <table style="width:1000px; margin:0 auto; border-collapse:collapse; background:white; color:black;">
+      <tr style="background:#dba526; font-weight:bold; fonst-size:11px;">
+        <td style="width:50px; padding:8px; border:1px solid #ccc;">CODIGO</td>
+        <td style="width:250px;padding:8px; border:1px solid #ccc;">PRODUCTO</td>
+        <td style="width:80px;padding:8px; border:1px solid #ccc; text-align:center;">CANTIDAD</td>
+      </tr>
+  `;
+
+  data.slice(1).forEach(fila=>{
+
+    
+    let codigo = fila[0];
+    let producto = fila[1];
+    let cantidad = Number(fila[2]);
+    let minimo = Number(fila[3]); // 👈 NUEVA COLUMNA
+    
+    let estiloCantidad = "";
+    let estiloFila = "";
+
+    // 🔴 SIN STOCK
+    if(cantidad === 0){
+    estiloCantidad = "background:red; color:white; font-weight:bold;";
+    estiloFila = "background:red;color:white;";
+   }
+
+
+    // 🟡 STOCK MINIMO 
+    else if(cantidad <= minimo){
+      estiloCantidad = "background:yellow; color:black; font-weight:bold;";
+      estiloFila = "background:yellow;color:black;";
+    }
+
+    tabla += `
+      <tr style="${estiloFila}">
+        <td style="padding:6px; font-size:10px; border:1px solid #ccc;">${fila[0] || ""}</td>
+        <td style="padding:6px; font-size:10px; border:1px solid #ccc;">${fila[1] || ""}</td>
+        <td style="padding:6px; font-size:10px; border:1px solid #ccc; text-align:center; ${estiloCantidad}">
+          ${cantidad}
+        </td>
+      </tr>
+    `;
+  });
+
+  tabla += "</table>";
+
+  cont.innerHTML = tabla;
+}
+
+
+
+
+document.addEventListener("DOMContentLoaded", function(){
+
+  const filtroInv = document.getElementById("filtroInventario");
+
+  if(filtroInv){
+    filtroInv.addEventListener("keyup", function(){
+
+      const texto = this.value.toLowerCase();
+
+      const filtrado = inventarioGlobal.filter(function(fila, index){
+
+        // 🔥 Ignorar encabezado (fila 0)
+        if(index === 0) return false;
+
+        return (
+          fila[0]?.toString().toLowerCase().includes(texto) || // código
+          fila[1]?.toString().toLowerCase().includes(texto)    // producto
+        );
+      });
+
+      // 🔥 Volvemos a agregar encabezado manualmente
+      renderInventario([inventarioGlobal[0], ...filtrado]);
+    });
+  }
+
+});
+
+
+
+function salirInventario(){
+
+  document.getElementById("filtroInventario").value = "";
+  document.getElementById("tablaInventario").innerHTML = "";
+  document.getElementById("selectorBodegaContainer").innerHTML = "";
+
+  document.getElementById("vistaInventario").classList.add("hidden");
+  document.getElementById("contenedorMenu").classList.remove("hidden");
+}
+
+function agregarBadgeInventario(total){
+
+  const boton = document.querySelector('[data-menu="inventario"]');
+
+  if(!boton) return;
+
+  boton.innerHTML = `
+    INVENTARIO
+    <span style="
+      background:#c0392b;
+      color:white;
+      font-size:12px;
+      padding:4px 8px;
+      border-radius:20px;
+      margin-left:8px;
+    ">
+      ${total}
+    </span>
+  `;
+}
+
+function actualizarContadorAlertas(){
+
+  google.script.run.withSuccessHandler(function(total){
+
+    quitarBadgeInventario();
+
+    if(total > 0){
+      agregarBadgeInventario(total);
+    }
+
+  }).contarAlertasInventario(verTodasBodegas, bodegaAsignada);
+}
+
+
+
+
+
+
+function quitarBadgeInventario(){
+
+  const botones = document.querySelectorAll(".btn");
+
+  botones.forEach(btn=>{
+    if(btn.dataset.menu === "inventario"){
+      btn.innerHTML = "INVENTARIO";
+    }
+  });
+}
+
+function mostrarAdmision(){
+
+  document.getElementById("contenedorMenu").classList.add("hidden");
+  document.getElementById("vistaAdmision").classList.remove("hidden");
+
+  google.script.run.withSuccessHandler(function(numero){
+  document.getElementById("historiaClinica").value = numero;
+  }).obtenerSiguienteHistoriaClinica();
+
+
+  // Cargar listas desplegables
+  google.script.run.withSuccessHandler(function(lista){
+    const select = document.getElementById("reclutador");
+    select.innerHTML = "<option value=''>Seleccione</option>";
+    lista.forEach(r=>{
+      select.innerHTML += `<option value="${r}">${r}</option>`;
+    });
+  }).obtenerReclutadores();
+
+  google.script.run.withSuccessHandler(function(lista){
+    const select = document.getElementById("tipoSeguro");
+    select.innerHTML = "<option value=''>Seleccione</option>";
+    lista.forEach(r=>{
+      select.innerHTML += `<option value="${r}">${r}</option>`;
+    });
+  }).obtenerTiposSeguro();
+
+  google.script.run.withSuccessHandler(function(lista){
+    const select = document.getElementById("tipoAfiliado");
+    select.innerHTML = "<option value=''>Seleccione</option>";
+    lista.forEach(r=>{
+      select.innerHTML += `<option value="${r}">${r}</option>`;
+    });
+  }).obtenerTiposAfiliado();
+}
+
+
+let guardandoAdmision = false; // ✅ candado anti doble click
+
+function guardarAdmision() {
+
+  // ✅ evita doble disparo aunque hagan doble click
+  if(guardandoAdmision) return;
+  guardandoAdmision = true;
+
+  // ✅ bloquea el botón de guardar
+  bloquearBoton("btnGuardarAdmision", "GUARDANDO...");
+
+  const cedulaPaciente = document.getElementById("cedulaPaciente").value.trim();
+  const cedulaFamiliar = document.getElementById("cedulaFamiliar").value.trim();
+
+  if(!/^\d{10}$/.test(cedulaPaciente)){
+    mostrarModal("Error","La cédula del paciente debe tener 10 números","error");
+    guardandoAdmision = false;
+    desbloquearBoton("btnGuardarAdmision");
+    return;
+  }
+
+  if(!/^\d{10}$/.test(cedulaFamiliar)){
+    mostrarModal("Error","La cédula del familiar debe tener 10 números","error");
+    guardandoAdmision = false;
+    desbloquearBoton("btnGuardarAdmision");
+    return;
+  }
+
+  const datos = {
+    nombrePaciente: document.getElementById("nombrePaciente").value,
+    cedulaPaciente: cedulaPaciente,
+    nombreFamiliar: document.getElementById("nombreFamiliar").value,
+    cedulaFamiliar: cedulaFamiliar,
+    fechaProcedimiento: document.getElementById("fechaProcedimiento").value,
+    reclutador: document.getElementById("reclutador").value,
+    dispensario: document.getElementById("dispensario").value,
+    organizacion: document.getElementById("organizacion").value,
+    tipoSeguro: document.getElementById("tipoSeguro").value,
+    tipoAfiliado: document.getElementById("tipoAfiliado").value,
+
+    estadoCivil: document.getElementById("estadoCivil").value,
+    sexo: document.getElementById("sexo").value,
+    telefonoFijo: document.getElementById("telefonoFijo").value.trim(),
+    telefonoCelular: document.getElementById("telefonoCelular").value.trim(),
+    correo: document.getElementById("correo").value.trim(),
+    fechaNacimiento: document.getElementById("fechaNacimiento").value,
+    lugarNacimiento: document.getElementById("lugarNacimiento").value.trim(),
+    edad: document.getElementById("edad").value,
+    provincia: document.getElementById("provincia").value.trim(),
+    canton: document.getElementById("canton").value.trim(),
+    parroquia: document.getElementById("parroquia").value.trim(),
+    barrio: document.getElementById("barrio").value.trim(),
+    callePrincipal: document.getElementById("callePrincipal").value.trim(),
+    calleSecundaria: document.getElementById("calleSecundaria").value.trim(),
+    referencia: document.getElementById("referencia").value.trim(),
+    ocupacion: document.getElementById("ocupacion").value.trim(),
+    parentezcoFamiliar: document.getElementById("parentezcoFamiliar").value.trim(),
+    direccionFamiliar: document.getElementById("direccionFamiliar").value.trim(),
+    telefonoFamiliar: document.getElementById("telefonoFamiliar").value.trim(),
+  };
+
+  google.script.run
+    .withSuccessHandler(function(hc){
+
+      mostrarModal("Éxito","Admisión guardada H.C. " + hc,"success");
+
+      limpiarFormularioAdmision();
+
+      // ✅ desbloquea al final (cuando ya limpiaste)
+      guardandoAdmision = false;
+      desbloquearBoton("btnGuardarAdmision");
+    })
+    .withFailureHandler(function(err){
+
+      mostrarModal("Error", (err && err.message) ? err.message : String(err), "error");
+
+      // ✅ si falla, desbloquea para reintentar
+      guardandoAdmision = false;
+      desbloquearBoton("btnGuardarAdmision");
+    })
+    .guardarAdmision(datos, usuarioActivo);
+
+}
+
+
+function limpiarFormularioAdmision(){
+
+  document.querySelectorAll("#vistaAdmision input").forEach(inp=>{
+    inp.value = "";
+  });
+
+  document.querySelectorAll("#vistaAdmision select").forEach(sel=>{
+    sel.selectedIndex = 0;
+  });
+
+  document.getElementById("edad").value = "";
+
+}
+
+
+function salirAdmision(){
+
+  limpiarFormularioAdmision();
+
+  document.getElementById("vistaAdmision").classList.add("hidden");
+  document.getElementById("contenedorMenu").classList.remove("hidden");
+}
+
+// =========================
+// QUIROFANO UI
+// =========================
+let inventarioQuirofano = [];         // data completa inventario (incluye encabezado)
+let inventarioFiltradoQui = [];       // sin encabezado
+let seleccionadosQui = {};            // key: producto -> {producto, stock, cantidad, observacion}
+let bodegaQuiActual = "";             // bodega seleccionada
+
+function mostrarRegistroQuirofano(){
+
+  // ✅ SIEMPRE actualizar el título antes de mostrar la vista
+  const t = document.getElementById("tituloRegistroInsumos");
+  if(t) t.innerText = (registroCtx && registroCtx.titulo)
+    ? registroCtx.titulo
+    : "Registro de Insumos Quirofano";
+
+   
+
+  
+
+  document.getElementById("contenedorMenu").classList.add("hidden");
+  document.getElementById("vistaRegistroQuirofano").classList.remove("hidden");
+  
+
+  limpiarQuirofano();
+
+  // Set fecha hoy por defecto (opcional)
+  const hoy = new Date();
+  const iso = hoy.toISOString().slice(0,10);
+  document.getElementById("fechaQuirofano").value = iso;
+
+  // Cargar pacientes por fecha
+  cargarPacientesQuirofanoPorFecha();
+
+  // Inventario: igual lógica que Inventario
+  if(verTodasBodegas){
+    cargarSelectorBodegasQuirofano();
+  }else{
+    document.getElementById("selectorBodegaQuiContainer").innerHTML = "";
+    bodegaQuiActual = bodegaAsignada || "";
+    cargarInventarioQuirofano(bodegaQuiActual);
+  }
+}
+
+function volverQuirofano(){
+  limpiarQuirofano();
+
+  
+  document.getElementById("vistaRegistroQuirofano").classList.add("hidden");
+  document.getElementById("contenedorMenu").classList.remove("hidden");
+}
+
+function limpiarQuirofano(){
+  // inputs
+  const fecha = document.getElementById("fechaQuirofano");
+  const pacienteSel = document.getElementById("pacienteQuirofano");
+  const hc = document.getElementById("hcQuirofano");
+  const filtro = document.getElementById("filtroInventarioQui");
+
+  if(fecha) fecha.value = "";
+  if(pacienteSel) pacienteSel.innerHTML = "";
+  if(hc) hc.innerText = "-";
+  if(filtro) filtro.value = "";
+
+  // listas
+  document.getElementById("listaInventarioQui").innerHTML = "";
+  document.getElementById("listaSeleccionadosQui").innerHTML = `<div style="opacity:0.7;">Seleccione productos desde la lista izquierda…</div>`;
+  document.getElementById("selectorBodegaQuiContainer").innerHTML = "";
+
+  // data
+  inventarioQuirofano = [];
+  inventarioFiltradoQui = [];
+  seleccionadosQui = {};
+  bodegaQuiActual = "";
+}
+
+// ---- PACIENTES POR FECHA
+document.addEventListener("DOMContentLoaded", function(){
+  const f = document.getElementById("fechaQuirofano");
+  if(f){
+    f.addEventListener("change", function(){
+      cargarPacientesQuirofanoPorFecha();
+    });
+  }
+
+  const filtro = document.getElementById("filtroInventarioQui");
+  if(filtro){
+    filtro.addEventListener("keyup", function(){
+      renderListaInventarioQuirofano(this.value);
+    });
+  }
+
+  const selPac = document.getElementById("pacienteQuirofano");
+  if(selPac){
+    selPac.addEventListener("change", function(){
+      const opt = selPac.options[selPac.selectedIndex];
+      const hc = opt ? opt.dataset.hc : "";
+      document.getElementById("hcQuirofano").innerText = hc || "-";
+    });
+  }
+});
+
+function cargarPacientesQuirofanoPorFecha(){
+  const fechaISO = document.getElementById("fechaQuirofano").value;
+  const select = document.getElementById("pacienteQuirofano");
+  select.innerHTML = `<option value="">Cargando...</option>`;
+  document.getElementById("hcQuirofano").innerText = "-";
+
+  if(!fechaISO){
+    select.innerHTML = `<option value="">Seleccione fecha</option>`;
+    return;
+  }
+
+  google.script.run.withSuccessHandler(function(lista){
+    select.innerHTML = `<option value="">Seleccione paciente</option>`;
+
+    if(!lista || lista.length === 0){
+      select.innerHTML = `<option value="">No hay pacientes en esa fecha</option>`;
+      return;
+    }
+
+    lista.forEach(p=>{
+      const opt = document.createElement("option");
+      opt.value = p.nombre;
+      opt.textContent = p.nombre;
+      opt.dataset.hc = p.hc;
+      select.appendChild(opt);
+    });
+
+  }).obtenerPacientesQuirofanoPorFecha(fechaISO);
+}
+
+
+// ---- BODEGAS (igual que inventario)
+function cargarSelectorBodegasQuirofano(){
+  google.script.run.withSuccessHandler(function(lista){
+    const cont = document.getElementById("selectorBodegaQuiContainer");
+
+    let html = `
+      <label style="font-size:10px; margin-right:6px;">Bodega</label>
+      <select id="selectorBodegaQui" onchange="cambiarBodegaQuirofano()"
+        style="padding:6px; border-radius:6px; font-size:10px;">
+    `;
+
+    lista.forEach(b=>{
+      html += `<option value="${b}">${b}</option>`;
+    });
+
+    html += `</select>`;
+    cont.innerHTML = html;
+
+    if(lista.length > 0){
+      bodegaQuiActual = lista[0];
+      cargarInventarioQuirofano(bodegaQuiActual);
+    }
+  }).obtenerBodegas();
+}
+
+function cambiarBodegaQuirofano(){
+  const b = document.getElementById("selectorBodegaQui").value;
+  bodegaQuiActual = b;
+  cargarInventarioQuirofano(bodegaQuiActual);
+}
+
+// ---- INVENTARIO IZQUIERDA
+function cargarInventarioQuirofano(bodega){
+  if(!bodega){
+    document.getElementById("listaInventarioQui").innerHTML = "<div>No hay bodega asignada</div>";
+    return;
+  }
+
+  google.script.run.withSuccessHandler(function(data){
+    inventarioQuirofano = data || [];
+    // data[0] encabezado, data[i] filas
+    inventarioFiltradoQui = inventarioQuirofano.slice(1);
+
+    renderListaInventarioQuirofano(document.getElementById("filtroInventarioQui").value);
+
+  }).obtenerInventario(bodega);
+}
+
+function renderListaInventarioQuirofano(textoFiltro=""){
+  const cont = document.getElementById("listaInventarioQui");
+
+  if(!inventarioQuirofano || inventarioQuirofano.length <= 1){
+    cont.innerHTML = "<div>No hay registros</div>";
+    return;
+  }
+
+  const t = (textoFiltro || "").toLowerCase();
+
+  const filas = inventarioFiltradoQui.filter(f=>{
+    const codigo = (f[0] || "").toString().toLowerCase();
+    const prod   = (f[1] || "").toString().toLowerCase();
+    return codigo.includes(t) || prod.includes(t);
+  });
+
+  let html = "";
+
+  filas.forEach(f=>{
+    const codigo = f[0] || "";
+    const producto = f[1] || "";
+    const stock = Number(f[2] || 0);
+
+    const key = String(producto);
+
+    const checked = seleccionadosQui[key] ? "checked" : "";
+
+    html += `
+  <div class="inv-row">
+    <div class="inv-left">
+      <input class="inv-check" type="checkbox" ${checked}
+        onclick="toggleSeleccionQui('${escapeHtml(key)}', ${stock})">
+
+      <div class="inv-name">
+        ${escapeHtml(producto)} <span style="opacity:.75;">(Stock: ${stock})</span>
+      </div>
+    </div>
+  </div>
+`;
+
+  });
+
+  cont.innerHTML = html || "<div>No hay coincidencias</div>";
+}
+
+function toggleSeleccionQui(producto, stock){
+  // producto viene escapado en HTML, lo volvemos a normal
+  producto = unescapeHtml(producto);
+
+  if(seleccionadosQui[producto]){
+    delete seleccionadosQui[producto];
+  } else {
+    seleccionadosQui[producto] = {
+      producto,
+      stock: Number(stock || 0),
+      cantidad: 1,
+      observacion: ""
+    };
+  }
+
+  renderListaSeleccionadosQui();
+  // mantener checks actualizados
+  renderListaInventarioQuirofano(document.getElementById("filtroInventarioQui").value);
+}
+
+// ---- LISTA DERECHA
+function renderListaSeleccionadosQui(){
+  const cont = document.getElementById("listaSeleccionadosQui");
+  const keys = Object.keys(seleccionadosQui);
+
+  if(keys.length === 0){
+    cont.innerHTML = `<div style="opacity:0.7;">Seleccione productos desde la lista izquierda…</div>`;
+    return;
+  }
+
+  let html = "";
+  keys.forEach(k=>{
+    const item = seleccionadosQui[k];
+
+    html += `
+      <div style="border-bottom:1px solid #eee; padding:8px 0;">
+        <div style="display:flex; align-items:flex-start; gap:8px;">
+          <div style="flex:1;">
+            <div style="display:flex; justify-content:space-between; gap:10px;">
+              <div style="font-weight:bold; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:240px;">
+                ${escapeHtml(item.producto)}
+              </div>
+              <div style="white-space:nowrap;">Stock: <b>${item.stock}</b></div>
+            </div>
+
+            <div style="display:flex; gap:8px; margin-top:6px; align-items:center; flex-wrap:wrap;">
+              <label style="white-space:nowrap;">Cantidad</label>
+              <input type="number" min="1" value="${item.cantidad}"
+                oninput="cambiarCantidadQui('${escapeHtml(k)}', this.value)"
+                style="width:70px; padding:4px; font-size:10px;">
+
+              <label style="white-space:nowrap;">Observaciones</label>
+              <input type="text" value="${escapeHtml(item.observacion || "")}"
+                oninput="cambiarObsQui('${escapeHtml(k)}', this.value)"
+                style="flex:1; min-width:180px; padding:4px; font-size:10px;">
+            </div>
+          </div>
+
+          <button onclick="quitarSeleccionQui('${escapeHtml(k)}')"
+            style="width:26px; height:26px; background:red; color:white; border:none; border-radius:6px; cursor:pointer;">
+            X
+          </button>
+        </div>
+      </div>
+    `;
+  });
+
+  cont.innerHTML = html;
+}
+
+function cambiarCantidadQui(producto, val){
+  producto = unescapeHtml(producto);
+  if(!seleccionadosQui[producto]) return;
+  let n = Number(val || 0);
+  if(n < 1) n = 1;
+  seleccionadosQui[producto].cantidad = n;
+}
+
+function cambiarObsQui(producto, val){
+  producto = unescapeHtml(producto);
+  if(!seleccionadosQui[producto]) return;
+  seleccionadosQui[producto].observacion = val || "";
+}
+
+function quitarSeleccionQui(producto){
+  producto = unescapeHtml(producto);
+  delete seleccionadosQui[producto];
+  renderListaSeleccionadosQui();
+  renderListaInventarioQuirofano(document.getElementById("filtroInventarioQui").value);
+}
+
+
+// ---- REGISTRAR (CONFIRMACION + GUARDADO)
+function confirmarRegistroQuirofano(){
+  const fechaISO = document.getElementById("fechaQuirofano").value;
+  const sel = document.getElementById("pacienteQuirofano");
+  const opt = sel.options[sel.selectedIndex];
+  const paciente = sel.value;
+  const hc = opt ? opt.dataset.hc : "";
+
+  const items = Object.values(seleccionadosQui);
+
+  if(!fechaISO){
+    mostrarModal("Error","Debe seleccionar fecha","error"); return;
+  }
+  if(!paciente || !hc){
+    mostrarModal("Error","Debe seleccionar paciente","error"); return;
+  }
+  if(!bodegaQuiActual){
+    mostrarModal("Error","Debe seleccionar bodega","error"); return;
+  }
+  if(items.length === 0){
+    mostrarModal("Error","Debe seleccionar al menos un producto","error"); return;
+  }
+
+  // Validación opcional: cantidad <= stock
+  const excedidos = items.filter(it => Number(it.cantidad) > Number(it.stock));
+  if(excedidos.length){
+    mostrarModal("Error","Hay cantidades mayores al stock disponible","error");
+    return;
+  }
+
+  // Reutilizamos tu modalConfirmacion existente
+  accionPendiente = "registrar_quirofano";
+  document.getElementById("tituloConfirmacion").innerText = "Confirmación";
+  document.getElementById("textoConfirmacion").innerText = "¿Seguro que deseas registrar este descargo?";
+  document.getElementById("modalConfirmacion").style.display = "flex";
+}
+
+// MODIFICAMOS tu confirmarAccion para incluir este caso.
+// PEGA este bloque al FINAL de tu función confirmarAccion(), antes de cerrar la llave.
+
+
+function escapeHtml(str){
+  return String(str || "")
+    .replaceAll("&","&amp;")
+    .replaceAll("<","&lt;")
+    .replaceAll(">","&gt;")
+    .replaceAll('"',"&quot;")
+    .replaceAll("'","&#039;");
+}
+function unescapeHtml(str){
+  return String(str || "")
+    .replaceAll("&lt;","<")
+    .replaceAll("&gt;",">")
+    .replaceAll("&quot;",'"')
+    .replaceAll("&#039;","'")
+    .replaceAll("&amp;","&");
+}
+
+
+
+
+function abrirRegistroInsumos(tipo){
+  const map = {
+    QUI:   { titulo: "Registro de Insumos Quirofano" },
+    POST:  { titulo: "Registro de Insumos POST" },
+    UCI:   { titulo: "Registro de Insumos UCI" },
+    HOSPI: { titulo: "Registro de Insumos Hospitalización" },
+    PRE:   { titulo: "Registro de Insumos PRE" }
+  };
+
+  registroCtx = { tipo, titulo: map[tipo].titulo };
+
+  // Cambia el título en pantalla
+  const t = document.getElementById("tituloRegistroInsumos");
+  if(t) t.innerText = registroCtx.titulo;
+
+  // Reusa tu UI de quirófano
+  mostrarRegistroQuirofano();
+}
+
+function mostrarRegistroQuirofanoQ(){  abrirRegistroInsumos("QUI"); }
+function mostrarRegistroPost(){  abrirRegistroInsumos("POST"); }
+function mostrarRegistroUci(){   abrirRegistroInsumos("UCI"); }
+function mostrarRegistroHospi(){ abrirRegistroInsumos("HOSPI"); }
+function mostrarRegistroPre(){ abrirRegistroInsumos("PRE"); }
+
+
+function abrirConsultaRegistros(){
+  // Oculta vista de registro (la que estás usando para QUI/POST/UCI/HOSPI/PRE)
+  document.getElementById("vistaRegistroQuirofano").classList.add("hidden");
+
+  // Muestra consulta
+  document.getElementById("vistaConsultaRegistros").classList.remove("hidden");
+
+  // Limpieza
+  document.getElementById("hcConsulta").innerText = "-";
+  document.getElementById("pacienteConsulta").innerHTML = "";
+  document.getElementById("tablaConsultaWrap").innerHTML = `<div style="opacity:.7;">Seleccione fecha y paciente…</div>`;
+
+  // Fecha por defecto: hoy
+  const hoy = new Date().toISOString().slice(0,10);
+  document.getElementById("fechaConsulta").value = hoy;
+
+  cargarPacientesConsultaPorFecha();
+}
+
+function volverDeConsulta(){
+  // limpia consulta
+  document.getElementById("fechaConsulta").value = "";
+  document.getElementById("pacienteConsulta").innerHTML = "";
+  document.getElementById("hcConsulta").innerText = "-";
+  document.getElementById("tablaConsultaWrap").innerHTML = "";
+
+  // vuelve a vista registro
+  document.getElementById("vistaConsultaRegistros").classList.add("hidden");
+  document.getElementById("vistaRegistroQuirofano").classList.remove("hidden");
+
+  consultaHeaders = [];
+  consultaRowsAll = [];
+
+}
+
+// Eventos
+document.addEventListener("DOMContentLoaded", function(){
+  
+  const f = document.getElementById("fechaConsulta");
+  if(f){
+    f.addEventListener("change", cargarPacientesConsultaPorFecha);
+  }
+
+  const s = document.getElementById("pacienteConsulta");
+  if(s){
+    s.addEventListener("change", function(){
+      const opt = s.options[s.selectedIndex];
+      const hc = opt ? opt.dataset.hc : "";
+      document.getElementById("hcConsulta").innerText = hc || "-";
+
+      if(hc){
+        cargarRegistrosPaciente(hc);
+      }else{
+        document.getElementById("tablaConsultaWrap").innerHTML = `<div style="opacity:.7;">Seleccione un paciente…</div>`;
+      }
+    });
+  }
+
+    const fu = document.getElementById("filtroUbicacion");
+  if(fu){
+    fu.addEventListener("change", aplicarFiltrosConsulta);
+  }
+
+  const fp = document.getElementById("filtroProductoTexto");
+  if(fp){
+    fp.addEventListener("keyup", aplicarFiltrosConsulta);
+  }
+
+});
+
+function cargarPacientesConsultaPorFecha(){
+  const fechaISO = document.getElementById("fechaConsulta").value;
+  const sel = document.getElementById("pacienteConsulta");
+  const wrap = document.getElementById("tablaConsultaWrap");
+
+  document.getElementById("hcConsulta").innerText = "-";
+  wrap.innerHTML = `<div style="opacity:.7;">Seleccione paciente…</div>`;
+
+  if(!fechaISO){
+    sel.innerHTML = `<option value="">Seleccione fecha</option>`;
+    return;
+  }
+
+  sel.innerHTML = `<option value="">Cargando...</option>`;
+
+  // Reutiliza tu función existente (pacientes por fecha)
+  google.script.run.withSuccessHandler(function(lista){
+    sel.innerHTML = `<option value="">Seleccione paciente</option>`;
+
+    if(!lista || lista.length === 0){
+      sel.innerHTML = `<option value="">No hay pacientes en esa fecha</option>`;
+      return;
+    }
+
+    lista.forEach(p=>{
+      const opt = document.createElement("option");
+      opt.value = p.nombre;
+      opt.textContent = p.nombre;
+      opt.dataset.hc = p.hc;
+      sel.appendChild(opt);
+    });
+
+  }).obtenerPacientesQuirofanoPorFecha(fechaISO);
+  consultaHeaders = [];
+  consultaRowsAll = [];
+  document.getElementById("filtroUbicacion").innerHTML = `<option value="">Todas</option>`;
+  document.getElementById("filtroProductoTexto").value = "";
+
+}
+
+function cargarRegistrosPaciente(hc){
+  const wrap = document.getElementById("tablaConsultaWrap");
+  wrap.innerHTML = `<div style="opacity:.7;">Buscando registros...</div>`;
+
+  google.script.run.withSuccessHandler(function(resp){
+
+    consultaHeaders = (resp && resp.headers) ? resp.headers : [];
+    consultaRowsAll = (resp && resp.rows) ? resp.rows : [];
+
+    poblarFiltroUbicacionDesdeData();
+    limpiarFiltrosConsulta();
+
+    aplicarFiltrosConsulta();
+
+  }).obtenerRegistrosInsumosPaciente(hc);
+}
+
+
+function renderTablaConsulta(resp){
+  const wrap = document.getElementById("tablaConsultaWrap");
+
+  if(!resp || !resp.rows || resp.rows.length === 0){
+    wrap.innerHTML = `<div>No hay registros para este paciente.</div>`;
+    return;
+  }
+
+  const headers = resp.headers || [];
+  const rows = resp.rows || [];
+
+  let html = `<table class="tabla-consulta"><tr>`;
+  headers.forEach(h=>{
+    html += `<th>${escapeHtml(h)}</th>`;
+  });
+  html += `</tr>`;
+
+  rows.forEach(r=>{
+    html += `<tr>`;
+    r.forEach(c=>{
+      html += `<td>${escapeHtml(c)}</td>`;
+    });
+    html += `</tr>`;
+  });
+
+  html += `</table>`;
+
+  wrap.innerHTML = html;
+}
+
+
+function limpiarFiltrosConsulta(){
+  const fu = document.getElementById("filtroUbicacion");
+  const fp = document.getElementById("filtroProductoTexto");
+  if(fu) fu.value = "";
+  if(fp) fp.value = "";
+}
+
+function poblarFiltroUbicacionDesdeData(){
+  const fu = document.getElementById("filtroUbicacion");
+  if(!fu) return;
+
+  // columna UBICACION en nuestra tabla: índice 8 (0=ORIGEN,...,8=UBICACION)
+  const ubicaciones = [...new Set(consultaRowsAll.map(r => r[8]).filter(Boolean))];
+
+  // Limpia y vuelve a llenar
+  fu.innerHTML = `<option value="">Todas</option>`;
+
+  ubicaciones.sort().forEach(u=>{
+    const opt = document.createElement("option");
+    opt.value = u;
+    opt.textContent = u;
+    fu.appendChild(opt);
+  });
+}
+
+function aplicarFiltrosConsulta(){
+  const fu = document.getElementById("filtroUbicacion");
+  const fp = document.getElementById("filtroProductoTexto");
+
+  const ubic = fu ? fu.value : "";
+  const txt = (fp ? fp.value : "").toLowerCase().trim();
+
+  let filas = consultaRowsAll.slice();
+
+  // Filtro por ubicación (col 8)
+  if(ubic){
+    filas = filas.filter(r => String(r[8] || "") === String(ubic));
+  }
+
+  // Filtro por producto (col 4)
+  if(txt){
+    filas = filas.filter(r => String(r[4] || "").toLowerCase().includes(txt));
+  }
+
+  renderTablaConsultaDesdeData(filas);
+}
+
+function renderTablaConsultaDesdeData(rows){
+  const wrap = document.getElementById("tablaConsultaWrap");
+
+  if(!rows || rows.length === 0){
+    wrap.innerHTML = `<div>No hay registros con esos filtros.</div>`;
+    return;
+  }
+
+  const headers = consultaHeaders || [];
+
+  let html = `<table class="tabla-consulta"><tr>`;
+  headers.forEach(h=>{
+    html += `<th>${escapeHtml(h)}</th>`;
+  });
+  html += `</tr>`;
+
+  rows.forEach(r=>{
+    html += `<tr>`;
+    r.forEach(c=>{
+      html += `<td>${escapeHtml(c)}</td>`;
+    });
+    html += `</tr>`;
+  });
+
+  html += `</table>`;
+  wrap.innerHTML = html;
+}
+
+
+
+function calcularEdadDesdeISO(fechaISO){
+  if(!fechaISO) return "";
+  const [yy, mm, dd] = fechaISO.split("-").map(Number);
+  const nac = new Date(yy, mm-1, dd);
+  const hoy = new Date();
+
+  let edad = hoy.getFullYear() - nac.getFullYear();
+  const m = hoy.getMonth() - nac.getMonth();
+  if(m < 0 || (m === 0 && hoy.getDate() < nac.getDate())) edad--;
+
+  return (edad >= 0 ? edad : "");
+}
+
+document.addEventListener("DOMContentLoaded", function(){
+  const fn = document.getElementById("fechaNacimiento");
+  if(fn){
+    fn.addEventListener("change", function(){
+      document.getElementById("edad").value = calcularEdadDesdeISO(this.value);
+    });
+  }
+});
+
+
+let bodegaAltaBaja = "";
+let productosAltaBaja = [];
+let seleccionadoAB = null;
+
+function mostrarAltaBaja(){
+  document.getElementById("contenedorMenu").classList.add("hidden");
+  document.getElementById("vistaAltaBaja").classList.remove("hidden");
+
+  document.getElementById("filtroAltaBaja").value = "";
+  limpiarSeleccionAB();
+
+  if(verTodasBodegas){
+    cargarSelectorBodegasAltaBaja();
+  } else {
+    document.getElementById("selectorBodegaAltaBaja").innerHTML = "";
+    bodegaAltaBaja = bodegaAsignada;
+    cargarProductosAltaBaja(bodegaAltaBaja);
+  }
+}
+
+function cargarSelectorBodegasAltaBaja(){
+  google.script.run.withSuccessHandler(function(lista){
+    const cont = document.getElementById("selectorBodegaAltaBaja");
+
+    let html = `<select id="selectorBodegaAB" onchange="cambiarBodegaAB()" style="padding:8px; border-radius:6px;">`;
+    (lista || []).forEach(b => html += `<option value="${b}">${b}</option>`);
+    html += `</select>`;
+
+    cont.innerHTML = html;
+
+    if(lista && lista.length){
+      bodegaAltaBaja = lista[0];
+      cargarProductosAltaBaja(bodegaAltaBaja);
+    }
+  }).obtenerBodegas();
+}
+
+function cambiarBodegaAB(){
+  bodegaAltaBaja = document.getElementById("selectorBodegaAB").value;
+  cargarProductosAltaBaja(bodegaAltaBaja);
+}
+
+function cargarProductosAltaBaja(bodega){
+  google.script.run.withSuccessHandler(function(data){
+    productosAltaBaja = data || [];
+    renderListaAltaBaja(productosAltaBaja);
+  }).obtenerProductosInventario(bodega);
+}
+
+function renderListaAltaBaja(lista){
+  const cont = document.getElementById("listaAltaBaja");
+
+  if(!lista.length){
+    cont.innerHTML = `<div style="opacity:.7;">No hay productos</div>`;
+    return;
+  }
+
+  let html = "";
+  lista.forEach(r=>{
+    const codigo = r[0];
+    const producto = r[1];
+    const stock = Number(r[2]) || 0;
+
+    html += `
+      <div onclick="seleccionarProductoAB('${String(codigo).replace(/'/g,'')}')"
+           style="display:flex; justify-content:space-between; gap:8px; padding:4px 6px; border-bottom:1px solid #eee; cursor:pointer; font-size:12px;">
+        <div style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+          <b>${codigo}</b> - ${producto}
+        </div>
+        <div style="white-space:nowrap;">Stock: <b>${stock}</b></div>
+      </div>
+    `;
+  });
+
+  cont.innerHTML = html;
+}
+
+function seleccionarProductoAB(codigo){
+  const r = productosAltaBaja.find(x => String(x[0]) === String(codigo));
+  if(!r) return;
+
+  seleccionadoAB = {
+    codigo: r[0],
+    producto: r[1],
+    stock: Number(r[2]) || 0
+  };
+
+  document.getElementById("abProductoSel").innerText = seleccionadoAB.producto;
+  document.getElementById("abCodigoSel").innerText = seleccionadoAB.codigo;
+  document.getElementById("abStockSel").innerText = seleccionadoAB.stock;
+}
+
+function limpiarSeleccionAB(){
+  seleccionadoAB = null;
+  document.getElementById("abProductoSel").innerText = "-";
+  document.getElementById("abCodigoSel").innerText = "-";
+  document.getElementById("abStockSel").innerText = "-";
+  document.getElementById("abCantidad").value = "";
+  document.getElementById("abObs").value = "";
+  document.getElementById("abTipo").value = "ALTA";
+}
+
+function confirmarAltaBaja(){
+  if(!seleccionadoAB){
+    mostrarModal("Error","Seleccione un producto","error");
+    return;
+  }
+
+  const tipo = document.getElementById("abTipo").value;
+  const cantidad = document.getElementById("abCantidad").value;
+  const observacion = document.getElementById("abObs").value;
+
+  // Reusar tu modal confirmación existente
+  accionPendiente = "alta_baja";
+  codigoPendiente = null;
+
+  window.payloadAltaBaja = {
+    bodega: bodegaAltaBaja,
+    tipo: tipo,
+    codigo: seleccionadoAB.codigo,
+    producto: seleccionadoAB.producto,
+    cantidad: cantidad,
+    observacion: observacion,
+    usuario: usuarioActivo
+  };
+
+  document.getElementById("tituloConfirmacion").innerText = "Confirmar movimiento";
+  document.getElementById("textoConfirmacion").innerText =
+    `¿Seguro que deseas registrar una ${tipo} de ${cantidad} para "${seleccionadoAB.producto}" en ${bodegaAltaBaja}?`;
+
+  document.getElementById("modalConfirmacion").style.display = "flex";
+}
+
+// ✅ integra con tu confirmarAccion()
+const confirmarAccion_original = confirmarAccion;
+confirmarAccion = function(){
+  if(accionPendiente === "alta_baja"){
+    const payload = window.payloadAltaBaja;
+    google.script.run.withSuccessHandler(function(resp){
+      cerrarConfirmacion();
+      mostrarModal("Éxito", "Movimiento registrado. Nuevo stock: " + resp.stockNuevo, "success");
+
+      // refrescar lista y badge
+      cargarProductosAltaBaja(bodegaAltaBaja);
+      actualizarContadorAlertas();
+
+      limpiarSeleccionAB();
+    }).withFailureHandler(function(err){
+      cerrarConfirmacion();
+      mostrarModal("Error", (err && err.message) ? err.message : String(err), "error");
+    }).registrarAltaBajaInventario(payload);
+    return;
+  }
+
+  // fallback a lo que ya tenías (editar/eliminar/etc)
+  return confirmarAccion_original();
+}
+
+function salirAltaBaja(){
+  limpiarSeleccionAB();
+  document.getElementById("listaAltaBaja").innerHTML = "";
+  document.getElementById("selectorBodegaAltaBaja").innerHTML = "";
+  document.getElementById("vistaAltaBaja").classList.add("hidden");
+  document.getElementById("contenedorMenu").classList.remove("hidden");
+}
+
+// filtro
+document.addEventListener("DOMContentLoaded", function(){
+  const f = document.getElementById("filtroAltaBaja");
+  if(f){
+    f.addEventListener("keyup", function(){
+      const t = this.value.toLowerCase();
+      const filtrados = productosAltaBaja.filter(r =>
+        String(r[0]).toLowerCase().includes(t) || String(r[1]).toLowerCase().includes(t)
+      );
+      renderListaAltaBaja(filtrados);
+    });
+  }
+});
+
+let bodegasTraslados = [];
+let bodegaOrigen = "";
+let bodegaDestino = "";
+let invOrigen = [];               // [codigo, producto, stock, minimo]
+let seleccionTraslados = [];      // [{codigo, producto, stock, cantidad}]
+
+function mostrarTraslados(){
+  document.getElementById("contenedorMenu").classList.add("hidden");
+  document.getElementById("vistaTraslados").classList.remove("hidden");
+
+  document.getElementById("filtroTraslados").value = "";
+  document.getElementById("obsTraslados").value = "";
+  seleccionTraslados = [];
+  renderSeleccionadosTraslados();
+
+  // cargar bodegas según permisos (reusamos obtenerBodegas pero en el servidor ya aplicamos lógica con verTodas/bodegaAsignada)
+  if(verTodasBodegas){
+    google.script.run.withSuccessHandler(function(lista){
+      bodegasTraslados = lista || [];
+      construirSelectsTraslados(bodegasTraslados);
+    }).obtenerBodegas();
+  } else {
+    bodegasTraslados = bodegaAsignada ? [bodegaAsignada] : [];
+    construirSelectsTraslados(bodegasTraslados);
+  }
+}
+
+function construirSelectsTraslados(lista){
+  const wO = document.getElementById("wrapBodegaOrigen");
+  const wD = document.getElementById("wrapBodegaDestino");
+
+  if(!lista.length){
+    wO.innerHTML = "<b style='color:white;'>Sin bodegas</b>";
+    wD.innerHTML = "";
+    return;
+  }
+
+  let htmlO = `<label style="margin-right:6px;">Origen</label>
+               <select id="selOrigen" onchange="cambiarOrigen()" style="padding:8px; border-radius:6px;">`;
+  lista.forEach(b => htmlO += `<option value="${b}">${b}</option>`);
+  htmlO += `</select>`;
+  wO.innerHTML = htmlO;
+
+  let htmlD = `<label style="margin-right:6px;">Destino</label>
+               <select id="selDestino" onchange="cambiarDestino()" style="padding:8px; border-radius:6px;">`;
+  lista.forEach(b => htmlD += `<option value="${b}">${b}</option>`);
+  htmlD += `</select>`;
+  wD.innerHTML = htmlD;
+
+  bodegaOrigen = lista[0];
+  bodegaDestino = (lista[1] ? lista[1] : lista[0]);
+
+  document.getElementById("selDestino").value = bodegaDestino;
+
+  cargarInventarioOrigen();
+}
+
+function cambiarOrigen(){
+  bodegaOrigen = document.getElementById("selOrigen").value;
+  cargarInventarioOrigen();
+}
+
+function cambiarDestino(){
+  bodegaDestino = document.getElementById("selDestino").value;
+}
+
+function cargarInventarioOrigen(){
+  google.script.run.withSuccessHandler(function(data){
+    invOrigen = data || [];
+    renderInventarioOrigen(invOrigen);
+  }).obtenerInventarioSimple(bodegaOrigen);
+}
+
+function renderInventarioOrigen(lista){
+  const cont = document.getElementById("listaOrigenTraslados");
+
+  if(!lista.length){
+    cont.innerHTML = "<div style='opacity:.7;'>No hay productos</div>";
+    return;
+  }
+
+  let html = "";
+  lista.forEach(r=>{
+    
+    
+    const codigo = r[0];
+    const producto = r[1];
+    const stock = Number(r[2]) || 0;
+   
+  html += `
+  <div style="
+      display:flex;
+      align-items:center;
+      gap:6px;
+      padding:4px 6px;
+      border-bottom:1px solid #eee;
+      font-size:12px;
+    ">
+    
+    <!-- Texto producto: ocupa TODO el espacio -->
+    <div style="flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+      <b>${codigo}</b> - ${producto}
+    </div>
+
+    <!-- Stock: compacto -->
+    <div style="white-space:nowrap; font-size:11px; opacity:.9;">
+      STOCK: <b>${stock}</b>
+    </div>
+
+    <!-- Botón +: mini -->
+    <button
+      onclick="agregarTraslado('${String(codigo).replace(/'/g,'')}')"
+      title="Agregar"
+      style="
+        width:26px;
+        height:26px;
+        padding:0;
+        border-radius:6px;
+        background:#143450;
+        color:white;
+        border:none;
+        cursor:pointer;
+        flex:0 0 26px;
+        line-height:26px;
+        font-weight:bold;
+      ">
+      +
+    </button>
+  </div>
+`;
+
+    
+    
+  });
+
+  cont.innerHTML = html;
+}
+
+function agregarTraslado(codigo){
+  const r = invOrigen.find(x => String(x[0]) === String(codigo));
+  if(!r) return;
+
+  const existe = seleccionTraslados.find(x => String(x.codigo) === String(codigo));
+  if(existe){
+    mostrarModal("Aviso","Ese producto ya está en la lista derecha","error");
+    return;
+  }
+
+  seleccionTraslados.push({
+    codigo: r[0],
+    producto: r[1],
+    stock: Number(r[2]) || 0,
+    cantidad: 1
+  });
+
+  renderSeleccionadosTraslados();
+}
+
+
+function renderSeleccionadosTraslados(){
+  const cont = document.getElementById("listaSeleccionadosTraslados");
+
+  if(!seleccionTraslados.length){
+    cont.innerHTML = `<div style="padding:6px; opacity:.7;">No hay seleccionados.</div>`;
+    return;
+  }
+
+  let html = "";
+  seleccionTraslados.forEach(it => {
+    html += `
+      <div style="
+        display:flex;
+        align-items:center;
+        gap:6px;
+        padding:2px 6px;
+        margin:0;
+        border-bottom:1px solid #f0f0f0;
+        line-height:1.1;
+      ">
+
+        <div style="
+          flex:1;
+          white-space:nowrap;
+          overflow:hidden;
+          text-overflow:ellipsis;
+        " title="${escapeHtml((it.codigo||'') + ' - ' + (it.producto||''))}">
+          ${escapeHtml(it.producto || "")}
+        </div>
+
+        <input id="trCant_${it.codigo}" type="number" min="1" value="${Number(it.cantidad || 1)}"
+               style="
+                 width:58px;
+                 height:18px;
+                 font-size:10px;
+                 padding:0 4px;
+                 margin:0;
+               "
+               oninput="cambiarCantTraslado('${it.codigo}', this.value)">
+
+        <button onclick="quitarItemTraslado('${it.codigo}')"
+          style="
+            width:18px;
+            height:18px;
+            padding:0;
+            border:none;
+            border-radius:3px;
+            background:red;
+            color:white;
+            font-weight:bold;
+            cursor:pointer;
+            line-height:18px;
+          ">
+          X
+        </button>
+
+      </div>
+    `;
+  });
+
+  cont.innerHTML = html;
+}
+
+function quitarItemTraslado(codigo){
+  const idx = seleccionTraslados.findIndex(x => String(x.codigo) === String(codigo));
+  if(idx === -1) return;
+  quitarTraslado(idx);
+}
+
+function cambiarCantTraslado(codigo, val){
+  const idx = seleccionTraslados.findIndex(x => String(x.codigo) === String(codigo));
+  if(idx === -1) return;
+  cambiarCantidadTraslado(idx, val);
+}
+
+
+
+function cambiarCantidadTraslado(idx, val){
+  const n = Number(val);
+  if(!n || n <= 0) return;
+
+  // Validar contra stock origen
+  const it = seleccionTraslados[idx];
+  if(n > it.stock){
+    mostrarModal("Error","Cantidad mayor al stock del ORIGEN","error");
+    return;
+  }
+  it.cantidad = n;
+}
+
+function quitarTraslado(idx){
+  seleccionTraslados.splice(idx, 1);
+  renderSeleccionadosTraslados();
+}
+
+function confirmarTraslado(){
+
+  if(!lockAction("traslado_pre", "btnRegistrarTraslado", "ABRIENDO...")) return;
+
+  if(!bodegaOrigen || !bodegaDestino){
+    mostrarModal("Error","Seleccione bodegas","error");
+    unlockAction("traslado_pre", "btnRegistrarTraslado");
+    return;
+  }
+  if(bodegaOrigen === bodegaDestino){
+    mostrarModal("Error","Origen y destino no pueden ser iguales","error");
+    unlockAction("traslado_pre", "btnRegistrarTraslado");
+    return;
+  }
+  if(!seleccionTraslados.length){
+    mostrarModal("Error","No hay productos seleccionados","error");
+    unlockAction("traslado_pre", "btnRegistrarTraslado");
+    return;
+  }
+
+  accionPendiente = "traslado_bodega";
+  window.payloadTraslado = {
+    origen: bodegaOrigen,
+    destino: bodegaDestino,
+    items: seleccionTraslados.map(x => ({ codigo: x.codigo, producto: x.producto, cantidad: x.cantidad })),
+    observacion: document.getElementById("obsTraslados").value,
+    fechaTraslado: document.getElementById("fechaTrasladoBodega").value,
+    usuario: usuarioActivo
+  };
+
+  document.getElementById("tituloConfirmacion").innerText = "Confirmar traslado";
+  document.getElementById("textoConfirmacion").innerText =
+    `¿Seguro que deseas trasladar ${seleccionTraslados.length} producto(s) de ${bodegaOrigen} a ${bodegaDestino}?`;
+
+  document.getElementById("modalConfirmacion").style.display = "flex";
+
+  // ✅ ya puedes soltar el botón registrar (solo abre modal)
+  unlockAction("traslado_pre", "btnRegistrarTraslado");
+}
+
+
+
+function volverTraslados(){
+  document.getElementById("vistaTraslados").classList.add("hidden");
+  document.getElementById("contenedorMenu").classList.remove("hidden");
+}
+
+document.addEventListener("DOMContentLoaded", function(){
+  const f = document.getElementById("filtroTraslados");
+  if(f){
+    f.addEventListener("keyup", function(){
+      const t = this.value.toLowerCase();
+      const filtrados = invOrigen.filter(r =>
+        String(r[0]).toLowerCase().includes(t) || String(r[1]).toLowerCase().includes(t)
+      );
+      renderInventarioOrigen(filtrados);
+    });
+  }
+});
+
+let abProductos = [];     // [[codigo,nombre],...]
+let abItems = [];         // [{codigo, producto, cantidad}]
+let abBodega = "";
+
+function mostrarAltaBaja(){
+  document.getElementById("contenedorMenu").classList.add("hidden");
+  document.getElementById("vistaAltaBaja").classList.remove("hidden");
+
+  document.getElementById("abFiltro").value = "";
+  document.getElementById("abObs").value = "";
+  abItems = [];
+  renderABSeleccionados();
+
+  cargarABSelectorBodegas();
+  cargarABListaProductos();
+}
+
+function salirAltaBaja(){
+  document.getElementById("vistaAltaBaja").classList.add("hidden");
+  document.getElementById("contenedorMenu").classList.remove("hidden");
+
+  document.getElementById("abListaProductos").innerHTML = "";
+  document.getElementById("abSeleccionados").innerHTML = "";
+  document.getElementById("abSelectorBodega").innerHTML = "";
+  document.getElementById("abObs").value = "";
+  document.getElementById("abFiltro").value = "";
+
+  abProductos = [];
+  abItems = [];
+  abBodega = "";
+}
+
+function cargarABSelectorBodegas(){
+  google.script.run.withSuccessHandler(function(lista){
+    const cont = document.getElementById("abSelectorBodega");
+
+    let html = `<select id="abBodegaSel" style="height:30px; font-size:10px; padding:4px 6px;"
+                     onchange="abBodega=this.value">`;
+    (lista || []).forEach((b,i)=>{
+      html += `<option value="${b}">${b}</option>`;
+    });
+    html += `</select>`;
+
+    cont.innerHTML = html;
+
+    // set default
+    const sel = document.getElementById("abBodegaSel");
+    abBodega = sel && sel.value ? sel.value : "";
+  }).obtenerBodegas();
+}
+
+function cargarABListaProductos(){
+  google.script.run.withSuccessHandler(function(data){
+    abProductos = data || [];
+    renderABLista(abProductos);
+  }).obtenerListaProductos(); // usa tu función actual (A,B)
+}
+
+function renderABLista(lista){
+  const cont = document.getElementById("abListaProductos");
+
+  if(!lista || lista.length === 0){
+    cont.innerHTML = `<div style="padding:8px;">No hay productos.</div>`;
+    return;
+  }
+
+  let html = "";
+  lista.forEach(fila=>{
+    const codigo = fila[0];
+    const nombre = fila[1];
+
+    html += `
+      <div style="display:flex; align-items:center; gap:8px; padding:6px 8px; border-bottom:1px solid #eee;">
+        <div style="flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+          <b>${codigo}</b> - ${escapeHtml(nombre)}
+        </div>
+
+        <button onclick="abAgregar('${codigo}','${escapeHtml(nombre)}')"
+          style="width:26px; height:22px; padding:0; border:none; border-radius:6px;
+                 background:#143450; color:white; font-weight:bold; cursor:pointer;">
+          +
+        </button>
+      </div>
+    `;
+  });
+
+  cont.innerHTML = html;
+}
+
+function abAgregar(codigo, nombre){
+  // si ya está, no duplicar, solo enfocar cantidad
+  const idx = abItems.findIndex(x => String(x.codigo) === String(codigo));
+  if(idx >= 0){
+    const inp = document.getElementById(`abCant_${codigo}`);
+    if(inp) inp.focus();
+    return;
+  }
+
+  abItems.push({ codigo, producto: unescapeHtml(nombre), cantidad: 1 });
+  renderABSeleccionados();
+}
+
+function abQuitar(codigo){
+  abItems = abItems.filter(x => String(x.codigo) !== String(codigo));
+  renderABSeleccionados();
+}
+
+function renderABSeleccionados(){
+  const cont = document.getElementById("abSeleccionados");
+
+  if(!abItems.length){
+    cont.innerHTML = `<div style="padding:6px; opacity:.7;">No hay seleccionados.</div>`;
+    return;
+  }
+
+  let html = "";
+  abItems.forEach(it=>{
+    html += `
+      <div style="
+        display:flex;
+        align-items:center;
+        gap:6px;
+        padding:2px 6px;           /* ✅ menos padding */
+        margin:0;                  /* ✅ sin margen */
+        border-bottom:1px solid #f0f0f0; /* ✅ separador suave */
+        line-height:1.1;           /* ✅ líneas juntas */
+      ">
+        <div style="
+          flex:1;
+          white-space:nowrap;
+          overflow:hidden;
+          text-overflow:ellipsis;
+        ">
+          ${escapeHtml(it.producto)}
+        </div>
+
+        <input id="abCant_${it.codigo}" type="number" min="1" value="${it.cantidad}"
+               style="
+                 width:58px;
+                 height:18px;       /* ✅ más bajo */
+                 font-size:10px;
+                 padding:0 4px;     /* ✅ más compacto */
+                 margin:0;
+               "
+               oninput="abCambiarCant('${it.codigo}', this.value)">
+
+        <button onclick="abQuitar('${it.codigo}')"
+          style="
+            width:18px;
+            height:18px;           /* ✅ más bajo */
+            padding:0;
+            border:none;
+            border-radius:3px;
+            background:red;
+            color:white;
+            font-weight:bold;
+            cursor:pointer;
+            line-height:18px;      /* ✅ centra la X */
+          ">
+          X
+        </button>
+      </div>
+    `;
+  });
+
+  cont.innerHTML = html;
+}
+
+
+function abCambiarCant(codigo, val){
+  const n = Number(val || 0);
+  const idx = abItems.findIndex(x => String(x.codigo) === String(codigo));
+  if(idx >= 0){
+    abItems[idx].cantidad = (n > 0 ? n : 1);
+  }
+}
+
+// filtro lista productos
+document.addEventListener("DOMContentLoaded", function(){
+  const f = document.getElementById("abFiltro");
+  if(f){
+    f.addEventListener("keyup", function(){
+      const txt = this.value.toLowerCase().trim();
+      const filtrado = abProductos.filter(r =>
+        String(r[0]||"").toLowerCase().includes(txt) ||
+        String(r[1]||"").toLowerCase().includes(txt)
+      );
+      renderABLista(filtrado);
+    });
+  }
+});
+
+function confirmarAltaBaja(){
+  if(!abBodega){
+    mostrarModal("Error","Seleccione bodega","error");
+    return;
+  }
+  if(!abItems.length){
+    mostrarModal("Error","Seleccione al menos un producto","error");
+    return;
+  }
+
+  // reusa tu modalConfirmacion
+  accionPendiente = "altaBajaRegistrar";
+  document.getElementById("tituloConfirmacion").innerText = "Confirmación";
+  document.getElementById("textoConfirmacion").innerText =
+    "¿Seguro que deseas registrar este ALTA/BAJA?";
+  document.getElementById("modalConfirmacion").style.display = "flex";
+}
+
+function descargarArchivoBase64_(base64, fileName, mimeType){
+  const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+  const blob = new Blob([bytes], { type: mimeType || "application/octet-stream" });
+  const url = URL.createObjectURL(blob);
+
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = fileName || "archivo";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+let ctTimer = null;
+
+function mostrarConsultaTraslados(){
+  
+  document.getElementById("vistaTraslados").classList.add("hidden");
+  document.getElementById("vistaConsultaTraslados").classList.remove("hidden");
+  consultarTraslados();
+}
+
+
+
+
+function volverDeConsultaTraslados(){
+  document.getElementById("vistaConsultaTraslados").classList.add("hidden");
+  document.getElementById("vistaTraslados").classList.remove("hidden");
+}
+
+function debounceConsultarTraslados(){
+  clearTimeout(ctTimer);
+  ctTimer = setTimeout(consultarTraslados, 250);
+}
+
+function limpiarFiltrosTraslados(){
+  document.getElementById("filtroCT_Producto").value = "";
+  document.getElementById("filtroCT_Desde").value = "";
+  document.getElementById("filtroCT_Hasta").value = "";
+  document.getElementById("filtroCT_Responsable").value = "";
+  document.getElementById("filtroCT_Obs").value = "";
+}
+
+function consultarTraslados(){
+  const filtros = {
+    producto: document.getElementById("filtroCT_Producto").value,
+    desde: document.getElementById("filtroCT_Desde").value,
+    hasta: document.getElementById("filtroCT_Hasta").value,
+    responsable: document.getElementById("filtroCT_Responsable").value,
+    observacion: document.getElementById("filtroCT_Obs").value
+  };
+
+  google.script.run
+    .withSuccessHandler(renderTablaConsultaTraslados)
+    .withFailureHandler(err => mostrarModal("Error", (err && err.message) ? err.message : String(err), "error"))
+    .obtenerTrasladosResumen(filtros);
+}
+
+function renderTablaConsultaTraslados(resp){
+  const table = document.getElementById("tablaConsultaTraslados");
+  const headers = (resp && resp.headers) ? resp.headers : [];
+  const rows = (resp && resp.rows) ? resp.rows : [];
+
+  if(!headers.length){
+    table.innerHTML = `<tr><td style="padding:8px;">No hay datos.</td></tr>`;
+    return;
+  }
+
+  let thead = "<tr>";
+  headers.forEach(h => thead += `<th>${escapeHtml(h)}</th>`);
+  thead += `<th>Acciones</th>`;
+  thead += "</tr>";
+
+  let tbody = "";
+  rows.forEach(r => {
+    const no = r[0];
+    tbody += "<tr>";
+    r.forEach(c => tbody += `<td>${escapeHtml(c)}</td>`);
+    tbody += `
+      <td style="text-align:center;">
+        <button title="Visualizar" onclick="visualizarTraslado('${no}')"
+                style="width:28px; height:22px; padding:0; border:none; border-radius:4px; background:#143450; color:white; cursor:pointer;">
+          👁️
+        </button>
+        <button title="Descargar PDF" onclick="descargarTraslado('${no}')"
+                style="width:28px; height:22px; padding:0; border:none; border-radius:4px; background:#dba526; color:#143450; cursor:pointer; margin-left:6px;">
+          ⬇️
+        </button>
+      </td>
+    `;
+    tbody += "</tr>";
+  });
+
+  table.innerHTML = thead + tbody;
+}
+
+function visualizarTraslado(no){
+  google.script.run
+    .withSuccessHandler(function(resp){
+      document.getElementById("tituloDetalleTraslado").innerText = "Detalle traslado N° " + no;
+
+      const headers = resp.headers || [];
+      const rows = resp.rows || [];
+
+      let html = `<div style="border:1px solid #ddd; border-radius:10px; overflow:auto; max-height:60vh;">
+        <table class="tabla-consulta">`;
+
+      html += "<tr>";
+      headers.forEach(h => html += `<th>${escapeHtml(h)}</th>`);
+      html += "</tr>";
+
+      rows.forEach(r=>{
+        html += "<tr>";
+        r.forEach(c => html += `<td>${escapeHtml(c)}</td>`);
+        html += "</tr>";
+      });
+
+      html += `</table></div>`;
+
+      document.getElementById("contenedorDetalleTraslado").innerHTML = html;
+      document.getElementById("modalDetalleTraslado").classList.remove("hidden");
+    })
+    .withFailureHandler(err => mostrarModal("Error", (err && err.message) ? err.message : String(err), "error"))
+    .obtenerTrasladoDetalle(no);
+    abrirDetalleTraslado();
+}
+
+function abrirDetalleTraslado(){
+  const m = document.getElementById("modalDetalleTraslado");
+  m.style.display = "flex";
+  m.classList.remove("hidden");
+}
+
+function cerrarDetalleTraslado(){
+  const m = document.getElementById("modalDetalleTraslado");
+  if(!m) return;
+  m.style.display = "none";
+  m.classList.add("hidden");
+  const cont = document.getElementById("contenedorDetalleTraslado");
+  if(cont) cont.innerHTML = "";
+}
+
+function descargarTraslado(no){
+  google.script.run
+    .withSuccessHandler(function(resp){
+      descargarBase64Pdf(resp.base64, resp.filename || ("TRASLADO_" + no + ".pdf"));
+    })
+    .withFailureHandler(err => mostrarModal("Error", (err && err.message) ? err.message : String(err), "error"))
+    .generarPdfTrasladoDesdeLog(no);
+}
+
+function descargarBase64Pdf(base64, filename){
+  const bytes = atob(base64);
+  const len = bytes.length;
+  const arr = new Uint8Array(len);
+  for(let i=0;i<len;i++) arr[i] = bytes.charCodeAt(i);
+
+  const blob = new Blob([arr], {type:"application/pdf"});
+  const url = URL.createObjectURL(blob);
+
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename || "archivo.pdf";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+
+  setTimeout(()=>URL.revokeObjectURL(url), 1500);
+}
+
+
+
+function aplicarFiltroInventario(){
+
+  const sel = document.getElementById("filtroAlertaInventario");
+  const modo = sel ? sel.value : "TODOS";
+
+  if(!window.inventarioData || !Array.isArray(window.inventarioData) || window.inventarioData.length === 0){
+    console.log("inventarioData no está listo");
+    return;
+  }
+
+  const header = window.inventarioData[0];     // ✅ encabezado
+  let rows = window.inventarioData.slice(1);   // ✅ solo filas
+
+  const esAlerta = (fila) => {
+    const estado = String(fila[4] || "").toUpperCase(); // ✅ Columna E = ESTADO_ALERTA
+    return (estado === "CERO" || estado === "MINIMO");
+  };
+
+  if(modo === "ALERTA"){
+    rows = rows.filter(esAlerta);
+
+  } else if(modo === "PRIMERO"){
+    rows.sort((a,b) => (esAlerta(b) ? 1 : 0) - (esAlerta(a) ? 1 : 0));
+  }
+
+  // ✅ devolver con header para que renderInventario funcione igual
+  renderInventario([header, ...rows]);
+}
+
+function bloquearBoton(idBtn, texto){
+  const btn = document.getElementById(idBtn);
+  if(!btn) return;
+
+  // guardar texto original la primera vez
+  if(!btn.dataset.txtOriginal) btn.dataset.txtOriginal = btn.innerText;
+
+  btn.disabled = true;
+  btn.style.opacity = "0.6";
+  btn.style.cursor = "not-allowed";
+  btn.innerText = texto || "Procesando...";
+}
+
+function desbloquearBoton(idBtn){
+  const btn = document.getElementById(idBtn);
+  if(!btn) return;
+
+  btn.disabled = false;
+  btn.style.opacity = "1";
+  btn.style.cursor = "pointer";
+  btn.innerText = btn.dataset.txtOriginal || "GUARDAR";
+}
+
+// -----------------------------------------------------------------------------------------------------------
+// -----------------------------------------------------------------------------------------------------------
+// -----------------------------------------------------------------------------------------------------------
+// ✅ Estado global de acciones en curso (anti doble click)
+// -----------------------------------------------------------------------------------------------------------
+// -----------------------------------------------------------------------------------------------------------
+// -----------------------------------------------------------------------------------------------------------
+
+const locks = {}; // ejemplo: locks["admision"]=true
+
+function lockAction(key, btnId, texto){
+  if(locks[key]) return false; // ya está ejecutándose
+  locks[key] = true;
+
+  if(btnId){
+    const btn = document.getElementById(btnId);
+    if(btn){
+      if(!btn.dataset.txtOriginal) btn.dataset.txtOriginal = btn.innerText;
+      btn.disabled = true;
+      btn.style.opacity = "0.6";
+      btn.style.cursor = "not-allowed";
+      btn.innerText = texto || "PROCESANDO...";
+    }
+  }
+  return true;
+}
+
+function unlockAction(key, btnId){
+  locks[key] = false;
+
+  if(btnId){
+    const btn = document.getElementById(btnId);
+    if(btn){
+      btn.disabled = false;
+      btn.style.opacity = "1";
+      btn.style.cursor = "pointer";
+      btn.innerText = btn.dataset.txtOriginal || btn.innerText;
+    }
+  }
+}
+
+
+
+
+
+
+
+
+</script>
+
+</body>
+</html>

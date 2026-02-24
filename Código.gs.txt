@@ -1,0 +1,1932 @@
+const ID_LOGO = "1BVFGYUnRoGDYBSffP7X1IWadSG881_kO";
+const ID_CENT = "1tbpFYQFOn08EZLods8xb4oX-qCZUY1038vh4pHE_JrU";
+const ID_PACIENTES = "1YJvGp6B2n1wIAOnvFmA7zFOMWiLilpp4swfdJ0qhCbs";
+const ID_HISTORIAS_CLINICAS = "1v8dC1hhrhWQXxw7UkHbjQrKo7df0yTcX";
+const ID_PLANTILLA_HC = "1UNLDV8fRs9qqSTEMwiM0Oyvvl-LcAkKi4L-Nx3rja9I";
+const TZ_EC = "America/Guayaquil";
+
+
+function doGet() {
+  return HtmlService.createHtmlOutputFromFile("index")
+    .setTitle("Sistema")
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+function obtenerLogo() {
+  const file = DriveApp.getFileById(ID_LOGO);
+  const blob = file.getBlob();
+  return "data:" + blob.getContentType() + ";base64," + Utilities.base64Encode(blob.getBytes());
+}
+
+function validarLogin(usuario, clave) {
+
+  const ss = SpreadsheetApp.openById(ID_CENT);
+  const sh = ss.getSheetByName("USUARIOS");
+  const data = sh.getDataRange().getValues();
+
+  for (let i = 1; i < data.length; i++) {
+
+    if (data[i][0] == usuario && data[i][1] == clave) {
+
+      // ✅ REGISTRAR LOGIN EN BITACORA (aquí)
+      registrarLoginEnBitacora_(usuario);
+
+
+      return {
+        success: true,
+        usuario: usuario,
+        permisos: {
+          listaProductos: data[i][2],
+          registroProducto: data[i][3],
+          inventario: data[i][4],
+          registroQuirofano: data[i][6],
+          registroHospitalizacion: data[i][7],
+          registroGuardias: data[i][8],
+          ingresarCompra: data[i][9],
+          traslados: data[i][10],
+          altaBaja: data[i][11],
+          admision: data[i][12],
+          reportes: data[i][13],
+          bitacora: data[i][14],
+          listaCompras: data[i][15],
+          cxp: data[i][16],
+          listaPagos: data[i][17],
+          registrarPagos: data[i][18],
+          bodegas: data[i][19],
+          proveedores: data[i][20],
+          guardias: data[i][21],
+          configuracion: data[i][22],
+          editarEliminarProductos: data[i][23], // ajusta si cambia posición
+          verTodasBodegas: data[i][24], // ajusta índice
+          bodegaAsignada: data[i][25],
+          registroPost: data[i][26],  // ajusta índice
+          registroUci: data[i][27],   // ajusta índice
+          registroPre: data[i][28],   // ajusta índice
+        }
+      };
+    }
+  }
+
+  return { success: false };
+}
+
+     function obtenerListaProductos(){
+
+  const ss = SpreadsheetApp.openById(ID_CENT);
+  const sh = ss.getSheetByName("LISTA DE PRODUCTOS");
+
+  if(!sh){
+    return [];
+  }
+
+  const lastRow = sh.getLastRow();
+  if(lastRow < 2){
+    return [];
+  }
+
+  const data = sh.getRange(2,1,lastRow-1,3).getValues(); // A y B desde fila 2
+  return data;
+  }
+
+function actualizarProducto(codigo,nuevoNombre,usuario){
+
+  const ss = SpreadsheetApp.openById(ID_CENT);
+  const sh = ss.getSheetByName("LISTA DE PRODUCTOS");
+  const bit = ss.getSheetByName("BITACORA");
+
+  const data = sh.getDataRange().getValues();
+
+  for(let i=1;i<data.length;i++){
+    if(data[i][0] == codigo){
+
+      const nombreAnterior = data[i][1];
+
+      // Actualizar producto
+      sh.getRange(i+1,2).setValue(nuevoNombre);
+
+      // Registrar en bitácora
+      bit.appendRow([
+      new Date(),
+      usuario,
+      "LISTA DE PRODUCTOS",  // 👈 MODULO
+      "EDITAR",
+      codigo,
+      nombreAnterior,
+      nuevoNombre
+      ]);
+
+
+      break;
+    }
+  }
+}
+
+
+function eliminarProducto(codigo,usuario){
+
+  const ss = SpreadsheetApp.openById(ID_CENT);
+  const sh = ss.getSheetByName("LISTA DE PRODUCTOS");
+  const bit = ss.getSheetByName("BITACORA");
+
+  const data = sh.getDataRange().getValues();
+
+  for(let i=1;i<data.length;i++){
+    if(data[i][0] == codigo){
+
+      const nombreAnterior = data[i][1];
+
+      // Registrar antes de eliminar
+      bit.appendRow([
+      new Date(),
+      usuario,
+      "LISTA DE PRODUCTOS",  // 👈 MODULO
+      "ELIMINAR",
+      codigo,
+      nombreAnterior,
+      ""
+      ]);
+
+
+      // Eliminar fila
+      sh.deleteRow(i+1);
+
+      break;
+    }
+  }
+}
+
+function guardarNuevoProducto(nombre, usuario){
+
+  const ss = SpreadsheetApp.openById(ID_CENT);
+  const sh = ss.getSheetByName("LISTA DE PRODUCTOS");
+  const bit = ss.getSheetByName("BITACORA");
+
+  const lastRow = sh.getLastRow();
+
+  let nuevoCodigo = 1000;
+
+  if(lastRow > 1){
+    const codigos = sh.getRange(2,1,lastRow-1,1).getValues().flat();
+    const maxCodigo = Math.max(...codigos);
+    nuevoCodigo = maxCodigo + 1;
+  }
+
+  sh.appendRow([nuevoCodigo, nombre]);
+
+  // Registrar en bitácora
+  bit.appendRow([
+    new Date(),
+    usuario,
+    "REGISTRO DE PRODUCTO",
+    "CREAR",
+    nuevoCodigo,
+    "",
+    nombre
+  ]);
+
+}
+
+function obtenerBitacora(){
+
+  const ss = SpreadsheetApp.openById(ID_CENT);
+  const sh = ss.getSheetByName("BITACORA");
+
+  const lastRow = sh.getLastRow();
+
+  if(lastRow < 2){
+    return [];
+  }
+
+  // Tomamos desde fila 2 hasta última fila real
+  const data = sh.getRange(2,1,lastRow-1,7).getDisplayValues();
+
+  return data;
+}
+
+function obtenerBodegas(){
+  const ss = SpreadsheetApp.openById(ID_CENT);
+  const sh = ss.getSheetByName("BODEGAS");
+  if(!sh) return [];
+  return sh.getRange(2,1,sh.getLastRow()-1,1).getValues().flat();
+}
+
+
+function obtenerInventario(bodega){
+
+  const ss = SpreadsheetApp.openById(ID_CENT);
+  const nombreHoja = "INVENTARIO " + bodega;
+
+  const sh = ss.getSheetByName(nombreHoja);
+  if(!sh) return [];
+
+  const lastRow = sh.getLastRow();
+  if(lastRow < 2) return [];
+
+  return sh.getDataRange().getValues();
+}
+
+
+  function contarAlertasInventario(verTodasBodegas, bodegaAsignada) {
+
+  const ss = SpreadsheetApp.openById(ID_CENT);
+  let totalAlertas = 0;
+
+  // 🔥 Si puede ver todas
+  if(verTodasBodegas){
+
+    const hojas = ss.getSheets();
+
+    hojas.forEach(sh => {
+
+      const nombre = sh.getName();
+
+      if(nombre.startsWith("INVENTARIO ")){
+
+        const data = sh.getDataRange().getValues();
+
+        for(let i = 1; i < data.length; i++){
+
+          let cantidad = Number(data[i][2]);
+          let minimo = Number(data[i][3]) || 0;
+
+
+          if(cantidad === 0 || cantidad <= minimo){
+            totalAlertas++;
+          }
+        }
+      }
+    });
+
+  }
+
+  // 🔥 Si SOLO puede ver su bodega
+  else{
+
+    if(!bodegaAsignada) return 0;
+
+    const nombreHoja = "INVENTARIO " + bodegaAsignada;
+    const sh = ss.getSheetByName(nombreHoja);
+
+    if(!sh) return 0;
+
+    const data = sh.getDataRange().getValues();
+
+    for(let i = 1; i < data.length; i++){
+
+      let cantidad = Number(data[i][2]);
+      let minimo = Number(data[i][3]) || 0;
+
+
+      if(cantidad === 0 || cantidad <= minimo){
+        totalAlertas++;
+      }
+    }
+  }
+
+  return totalAlertas;
+}
+
+
+function verificarYEnviarAlertas(bodega) {
+
+  const ss = SpreadsheetApp.openById(ID_CENT);
+  const sh = ss.getSheetByName("INVENTARIO " + bodega);
+  if (!sh) return;
+
+  const data = sh.getDataRange().getValues();
+
+  for (let i = 1; i < data.length; i++) {
+
+    let codigo = data[i][0];
+    let producto = data[i][1];
+    let cantidad = Number(data[i][2]);
+    let minimo = Number(data[i][3]) || 0;
+    let estadoActual = data[i][4] || "";
+
+    let nuevoEstado = "";
+
+    if (cantidad === 0) {
+      nuevoEstado = "CERO";
+    } else if (cantidad <= minimo) {
+      nuevoEstado = "MINIMO";
+    }
+
+    // 🚨 Si cambió el estado → enviar correo
+    if (nuevoEstado && nuevoEstado !== estadoActual) {
+
+      enviarCorreoAlerta(producto, codigo, cantidad, minimo, bodega, nuevoEstado);
+
+      // Guardar nuevo estado en columna E
+      sh.getRange(i + 1, 5).setValue(nuevoEstado);
+    }
+
+    // ✅ Si volvió a normal → limpiar estado
+    if (!nuevoEstado && estadoActual !== "") {
+      sh.getRange(i + 1, 5).setValue("");
+    }
+  }
+}
+
+function enviarCorreoAlerta(producto, codigo, cantidad, minimo, bodega, tipo) {
+
+  const destinatarios = "auditoria.cent1@gmail.com";
+
+  let asunto = "";
+  let mensaje = "";
+
+  if (tipo === "CERO") {
+    asunto = "🚨 STOCK EN CERO - " + producto;
+    mensaje = `
+Producto: ${producto}
+Código: ${codigo}
+Bodega: ${bodega}
+Stock actual: 0
+
+⚠️ URGENTE - Reposición inmediata requerida.
+    `;
+  }
+
+  if (tipo === "MINIMO") {
+    asunto = "⚠️ STOCK MÍNIMO - " + producto;
+    mensaje = `
+Producto: ${producto}
+Código: ${codigo}
+Bodega: ${bodega}
+Stock actual: ${cantidad}
+Stock mínimo configurado: ${minimo}
+
+Se recomienda reposición preventiva.
+    `;
+  }
+
+  MailApp.sendEmail(destinatarios, asunto, mensaje);
+}
+
+function actualizarStockYVerificar(bodega) {
+
+  // Espera breve para asegurar que el stock ya fue modificado
+  Utilities.sleep(500);
+
+  verificarYEnviarAlertas(bodega);
+}
+
+function obtenerReclutadores() {
+  const ss = SpreadsheetApp.openById(ID_CENT);
+  const sh = ss.getSheetByName("RECLUTADORES");
+  if (!sh) return [];
+  return sh.getRange(2,1,sh.getLastRow()-1,1).getValues().flat().filter(String);
+}
+
+function obtenerTiposSeguro() {
+  const ss = SpreadsheetApp.openById(ID_CENT);
+  const sh = ss.getSheetByName("TIPOS DE SEGURO");
+  if (!sh) return [];
+  return sh.getRange(2,1,sh.getLastRow()-1,1).getValues().flat().filter(String);
+}
+
+function obtenerTiposAfiliado() {
+  const ss = SpreadsheetApp.openById(ID_CENT);
+  const sh = ss.getSheetByName("TIPOS DE AFILIADO");
+  if (!sh) return [];
+  return sh.getRange(2,1,sh.getLastRow()-1,1).getValues().flat().filter(String);
+}
+
+function guardarAdmision(datos, usuarioActivo) {
+
+  const ssCent = SpreadsheetApp.openById(ID_CENT);
+  const shAdmision = ssCent.getSheetByName("ADMISION PACIENTES");
+
+  const ssPacientes = SpreadsheetApp.openById(ID_PACIENTES);
+  const shPacientes = ssPacientes.getSheetByName("PACIENTES");
+
+  // 🔥 AUTONUMERICO H.CLÍNICA DESDE 701
+  let nuevoHC = 701;
+  const lastRow = shAdmision.getLastRow();
+
+  if (lastRow > 1) {
+    const codigos = shAdmision.getRange(2,1,lastRow-1,1).getValues().flat();
+    const maxHC = Math.max(...codigos);
+    nuevoHC = maxHC + 1;
+  }
+
+  // 🔥 VALIDACION CEDULAS (servidor por seguridad)
+  if (!/^\d{10}$/.test(datos.cedulaPaciente)) {
+    throw new Error("Cédula paciente inválida");
+  }
+
+  if (!/^\d{10}$/.test(datos.cedulaFamiliar)) {
+    throw new Error("Cédula familiar inválida");
+  }
+
+  const fechaSistema = new Date();
+
+  // ✅ Parse seguro de la fecha seleccionada (evita -1 día por UTC)
+  let fechaProcedimiento = null;
+  if (datos.fechaProcedimiento) {
+  const [yy, mm, dd] = String(datos.fechaProcedimiento).split("-").map(Number);
+  fechaProcedimiento = new Date(yy, mm - 1, dd); // sin hora, local
+ } else {
+  throw new Error("Debe seleccionar la fecha de procedimiento");
+ }
+  
+  const fechaNacimiento = parseFechaISO_(datos.fechaNacimiento);
+  const edadCalc = calcularEdad_(fechaNacimiento, fechaProcedimiento); // o new Date() si prefieres
+
+
+
+  const meses = [
+  "ENERO", "FEBRERO", "MARZO", "ABRIL",
+  "MAYO", "JUNIO", "JULIO", "AGOSTO",
+  "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"
+  ];
+
+  const mes = meses[fechaProcedimiento.getMonth()];
+  const anio = fechaProcedimiento.getFullYear();
+
+
+  // 🔥 GUARDAR EN CENT → ADMISION PACIENTES
+  shAdmision.appendRow([
+
+
+    
+
+    nuevoHC,                    // A
+    datos.nombrePaciente,       // B
+    "'" + datos.cedulaPaciente, // C (mantiene 0 inicial)
+    datos.nombreFamiliar,       // D
+    "'" + datos.cedulaFamiliar, // E
+    new Date(), // fecha sistema// F
+    fechaProcedimiento,         // G
+    datos.reclutador,           // H
+    datos.dispensario,          // I
+    datos.organizacion,         // J
+    mes,                        // K
+    anio,                       // L
+    datos.tipoSeguro,           // M
+    datos.tipoAfiliado,         // N
+    usuarioActivo,               // O
+    datos.estadoCivil || "",                 // P
+    datos.sexo || "",                        // Q
+    comoTextoConCero_(datos.telefonoFijo),   // R
+    comoTextoConCero_(datos.telefonoCelular),// S
+    datos.correo || "",                      // T
+    fechaNacimiento || "",                   // U
+    datos.lugarNacimiento || "",             // V
+    edadCalc,                                // W
+    datos.provincia || "",                   // X
+    datos.canton || "",                      // Y
+    datos.parroquia || "",                   // Z
+    datos.barrio || "",                      // AA
+    datos.callePrincipal || "",              // AB
+    datos.calleSecundaria || "",             // AC
+    datos.referencia || "",                  // AD
+    datos.ocupacion || "",                   // AE
+    datos.parentezcoFamiliar || "",          // AF
+    datos.direccionFamiliar || "",           // AG
+    comoTextoConCero_(datos.telefonoFamiliar)// AH
+   
+   
+  ]);
+  
+    // ✅ REGISTRAR EN BITACORA (ADMISION)
+  const shBit = ssCent.getSheetByName("BITACORA");
+  if(shBit){
+    shBit.appendRow([
+      new Date(),               // A FECHA REGISTRO (con hora)
+      usuarioActivo || "",      // B USUARIO
+      "ADMISION",               // C MODULO
+      "REGISTRAR",              // D ACCION
+      nuevoHC,                  // E CODIGO (H.Clinica)
+      "",                       // F ANTERIOR (vacío)
+      datos.nombrePaciente || ""// G NUEVO (Nombre paciente)
+    ]);
+  }
+
+
+  // 🔥 GUARDAR EN ARCHIVO PACIENTES EXTERNO
+  shPacientes.appendRow([
+    "",                         // A (si existe)
+    nuevoHC,                    // B
+    datos.nombrePaciente,       // C
+    "'" + datos.cedulaPaciente, // D
+    datos.reclutador,           // E
+    datos.dispensario,          // F
+    datos.organizacion,         // G
+    "", "", "",                 // H I J
+    datos.tipoSeguro,           // K
+    mes,                        // L
+    fechaProcedimiento,         // M
+    "", "", "", "", "", "",     // N a S
+    datos.tipoAfiliado,         // T
+    "","",                      // U a V
+    anio                        // W
+  ]);
+
+    // ==========================
+  // CREAR CARPETAS + COPIAR PLANTILLA HC EN DRIVE
+  // ==========================
+  crearEstructuraHCyCopiarPlantilla_({
+  fechaAdmision: fechaProcedimiento,
+  nombrePaciente: datos.nombrePaciente,
+  cedulaPaciente: datos.cedulaPaciente,
+  hc: nuevoHC,
+  nombreFamiliar: datos.nombreFamiliar,
+  cedulaFamiliar: datos.cedulaFamiliar,
+
+  estadoCivil: datos.estadoCivil,
+  sexo: datos.sexo,
+  telefonoFijo: datos.telefonoFijo,
+  telefonoCelular: datos.telefonoCelular,
+  correo: datos.correo,
+  fechaNacimiento: fechaNacimiento,
+  lugarNacimiento: datos.lugarNacimiento,
+  edad: edadCalc,
+  provincia: datos.provincia,
+  canton: datos.canton,
+  parroquia: datos.parroquia,
+  barrio: datos.barrio,
+  callePrincipal: datos.callePrincipal,
+  calleSecundaria: datos.calleSecundaria,
+  referencia: datos.referencia,
+  ocupacion: datos.ocupacion,
+  tipoSeguro: datos.tipoSeguro,
+  parentezcoFamiliar: datos.parentezcoFamiliar,
+  direccionFamiliar: datos.direccionFamiliar,
+  telefonoFamiliar: datos.telefonoFamiliar
+ });
+
+
+
+
+  return nuevoHC;
+}
+
+function obtenerSiguienteHistoriaClinica() {
+
+  const ss = SpreadsheetApp.openById(ID_CENT);
+  const sh = ss.getSheetByName("ADMISION PACIENTES");
+
+  const lastRow = sh.getLastRow();
+
+  let nuevoNumero = 701;
+
+  if (lastRow > 1) {
+    const numeros = sh.getRange(2,1,lastRow-1,1).getValues().flat();
+    const max = Math.max(...numeros);
+    nuevoNumero = max + 1;
+  }
+
+  return nuevoNumero;
+}
+
+// =========================
+// QUIROFANO - PACIENTES POR FECHA
+// =========================
+function obtenerPacientesQuirofanoPorFecha(fechaISO) {
+  const ss = SpreadsheetApp.openById(ID_CENT);
+  const sh = ss.getSheetByName("ADMISION PACIENTES");
+  if (!sh) return [];
+  if (!fechaISO) return [];
+
+  const tz = "America/Guayaquil"; // tu zona horaria
+  const data = sh.getDataRange().getValues();
+  if (data.length < 2) return [];
+
+  // fechaISO ya viene como "YYYY-MM-DD" desde el input date
+  const targetKey = fechaISO;
+
+  const res = [];
+
+  for (let i = 1; i < data.length; i++) {
+    const hc = data[i][0];         // A
+    const nombre = data[i][1];     // B
+    const fechaProc = data[i][6];  // G
+
+    if (!hc || !nombre || !fechaProc) continue;
+
+    // Normaliza la fecha de Sheets a "YYYY-MM-DD" en la misma zona horaria
+    const key = Utilities.formatDate(new Date(fechaProc), tz, "yyyy-MM-dd");
+
+    if (key === targetKey) {
+      res.push({ hc, nombre });
+    }
+  }
+
+  res.sort((a, b) => String(a.nombre).localeCompare(String(b.nombre)));
+  return res;
+}
+
+
+
+// =========================
+// QUIROFANO - REGISTRAR DESCARGO
+// =========================
+// payload esperado:
+// {
+//   fechaISO: "YYYY-MM-DD",
+//   hc: "701",
+//   paciente: "NOMBRE...",
+//   bodega: "BODEGA X",
+//   ubicacion: "QUIROFANO",
+//   usuario: "USUARIO",
+//   items: [
+//     { producto: "xxx", cantidad: 2, observacion: "..." },
+//     ...
+//   ]
+// }
+function registrarDescargoQuirofano(payload) {
+  const ss = SpreadsheetApp.openById(ID_CENT);
+  const sh = ss.getSheetByName("INSUMOS UTILIZADOS QUI");
+  const bit = ss.getSheetByName("BITACORA");
+
+  if (!sh) throw new Error("No existe la hoja: INSUMOS UTILIZADOS QUI");
+  if (!bit) throw new Error("No existe la hoja: BITACORA");
+
+  if (!payload) throw new Error("Sin datos");
+  if (!payload.fechaISO) throw new Error("Debe seleccionar fecha");
+  if (!payload.hc) throw new Error("Debe seleccionar paciente");
+  if (!payload.items || !payload.items.length) throw new Error("Debe seleccionar al menos un producto");
+  if (!payload.bodega) throw new Error("Debe seleccionar bodega");
+
+  // ✅ Parse seguro (local), evita que reste 1 día por UTC
+  const [yy, mm, dd] = payload.fechaISO.split("-").map(Number);
+  const fechaUsoSolo = new Date(yy, mm - 1, dd); // sin hora, en hora local
+  const fechaRegistro = new Date();
+
+  // Autonumérico columna A (desde 1 o desde max existente)
+  let nuevoDescargo = 1;
+  const lastRow = sh.getLastRow();
+  if (lastRow > 1) {
+    const nums = sh.getRange(2, 1, lastRow - 1, 1).getValues().flat()
+      .map(v => Number(v))
+      .filter(v => !isNaN(v));
+    const maxN = nums.length ? Math.max(...nums) : 0;
+    nuevoDescargo = maxN + 1;
+  }
+
+  // Insertar filas (una por cada producto)
+  const filas = payload.items.map(it => ([
+    nuevoDescargo,                // A descargo
+    payload.hc,                   // B H.C
+    payload.paciente,             // C paciente
+    it.producto,                  // D producto
+    Number(it.cantidad || 0),     // E cantidad
+    it.observacion || "",         // F observación
+    payload.bodega,               // G bodega
+    payload.ubicacion || "QUIROFANO", // H ubicación
+    fechaUsoSolo,                 // I fecha (sin hora)
+    fechaRegistro,                // J fecha registro (con hora)
+    payload.usuario || ""         // K usuario
+  ]));
+
+  sh.getRange(lastRow + 1, 1, filas.length, 11).setValues(filas);
+    // 🔥 DESCONTAR STOCK EN INVENTARIO DE LA BODEGA SELECCIONADA
+  descontarStockInventario_(ss, payload.bodega, payload.items);
+
+  // 🔥 (Opcional pero recomendado) actualizar estados/alertas en la columna E del inventario
+  verificarYEnviarAlertas(payload.bodega);
+
+
+  // Registrar en bitácora (una sola línea por el registro)
+  bit.appendRow([
+    fechaRegistro,            // A
+    payload.usuario || "",    // B
+    "REGISTRO QUIROFANO",     // C
+    "REGISTRAR",              // D
+    payload.hc,               // E
+    "",                       // F
+    payload.paciente          // G
+  ]);
+
+  return { descargo: nuevoDescargo, hc: payload.hc };
+}
+
+function descontarStockInventario_(ss, bodega, items) {
+  const shInv = ss.getSheetByName("INVENTARIO " + bodega);
+  if (!shInv) throw new Error("No existe la hoja INVENTARIO " + bodega);
+
+  const lastRow = shInv.getLastRow();
+  if (lastRow < 2) throw new Error("Inventario vacío en: " + bodega);
+
+  // Lee inventario (A:E) desde fila 2
+  const data = shInv.getRange(2, 1, lastRow - 1, 5).getValues();
+
+  // Mapa producto -> {rowIndexEnHoja, stockActual}
+  const map = new Map();
+  for (let i = 0; i < data.length; i++) {
+    const producto = data[i][1]; // col B
+    const stock = Number(data[i][2] || 0); // col C
+    if (producto) {
+      map.set(String(producto).trim(), { row: i + 2, stock });
+    }
+  }
+
+  // Descontar
+  items.forEach(it => {
+    const prodKey = String(it.producto || "").trim();
+    const cant = Number(it.cantidad || 0);
+
+    if (!prodKey) return;
+    if (!cant || cant <= 0) throw new Error("Cantidad inválida para: " + prodKey);
+
+    const info = map.get(prodKey);
+    if (!info) throw new Error("Producto no encontrado en inventario: " + prodKey);
+
+    const nuevoStock = info.stock - cant;
+    if (nuevoStock < 0) {
+      throw new Error(`Stock insuficiente para "${prodKey}". Stock: ${info.stock}, solicitado: ${cant}`);
+    }
+
+    // Actualiza en hoja (columna C)
+    shInv.getRange(info.row, 3).setValue(nuevoStock);
+
+    // Actualiza en el mapa por si se repite el producto (por seguridad)
+    info.stock = nuevoStock;
+    map.set(prodKey, info);
+  });
+}
+
+function registrarDescargoInsumos(payload) {
+  const ss = SpreadsheetApp.openById(ID_CENT);
+
+  const destinos = {
+    QUI:  { sheet: "INSUMOS UTILIZADOS QUI",   modulo: "REGISTRO QUIROFANO",        ubicacion: "QUIROFANO" },
+    POST: { sheet: "INSUMOS UTILIZADOS POST",  modulo: "REGISTRO POST",            ubicacion: "POST" },
+    UCI:  { sheet: "INSUMOS UTILIZADOS UCI",   modulo: "REGISTRO UCI",             ubicacion: "UCI" },
+    HOSPI:{ sheet: "INSUMOS UTILIZADOS HOSPI", modulo: "REGISTRO HOSPITALIZACION", ubicacion: "HOSPITALIZACION" },
+    PRE:  { sheet: "INSUMOS UTILIZADOS PRE",   modulo: "REGISTRO PRE",             ubicacion: "PRE" }
+  };
+
+  if (!payload) throw new Error("Sin datos");
+  if (!payload.tipo || !destinos[payload.tipo]) throw new Error("Tipo inválido");
+  if (!payload.fechaISO) throw new Error("Debe seleccionar fecha");
+  if (!payload.hc) throw new Error("Debe seleccionar paciente");
+  if (!payload.items || !payload.items.length) throw new Error("Debe seleccionar al menos un producto");
+  if (!payload.bodega) throw new Error("Debe seleccionar bodega");
+
+  const conf = destinos[payload.tipo];
+
+  const sh = ss.getSheetByName(conf.sheet);
+  const bit = ss.getSheetByName("BITACORA");
+
+  if (!sh) throw new Error("No existe la hoja: " + conf.sheet);
+  if (!bit) throw new Error("No existe la hoja: BITACORA");
+
+  // ✅ Fecha sin desfase (evita restar 1 día)
+  const [yy, mm, dd] = payload.fechaISO.split("-").map(Number);
+  const fechaUsoSolo = new Date(yy, mm - 1, dd); // sin hora, local
+  const fechaRegistro = new Date();
+
+  // Autonumérico columna A por CADA hoja destino
+  let nuevoDescargo = 1;
+  const lastRow = sh.getLastRow();
+  if (lastRow > 1) {
+    const nums = sh.getRange(2, 1, lastRow - 1, 1).getValues().flat()
+      .map(v => Number(v))
+      .filter(v => !isNaN(v));
+    const maxN = nums.length ? Math.max(...nums) : 0;
+    nuevoDescargo = maxN + 1;
+  }
+
+  // Filas (una por producto)
+  const filas = payload.items.map(it => ([
+    nuevoDescargo,                 // A descargo
+    payload.hc,                    // B H.C
+    payload.paciente,              // C paciente
+    it.producto,                   // D producto
+    Number(it.cantidad || 0),      // E cantidad
+    it.observacion || "",          // F observación
+    payload.bodega,                // G bodega
+    conf.ubicacion,                // H ubicación
+    fechaUsoSolo,                  // I fecha (sin hora)
+    fechaRegistro,                 // J fecha registro (con hora)
+    payload.usuario || ""          // K usuario
+  ]));
+
+  sh.getRange(lastRow + 1, 1, filas.length, 11).setValues(filas);
+
+  // ✅ Descontar stock del inventario (YA lo querías)
+  descontarStockInventario_(ss, payload.bodega, payload.items);
+
+  // ✅ Actualizar estado CERO/MINIMO y enviar alerta si aplica
+  verificarYEnviarAlertas(payload.bodega);
+
+  // ✅ Bitácora (una sola línea por registro)
+  bit.appendRow([
+    fechaRegistro,            // A
+    payload.usuario || "",    // B
+    conf.modulo,              // C
+    "REGISTRAR",              // D
+    payload.hc,               // E
+    "",                       // F
+    payload.paciente          // G
+  ]);
+
+  return { descargo: nuevoDescargo, hc: payload.hc, tipo: payload.tipo };
+}
+
+function obtenerRegistrosInsumosPaciente(hc) {
+  const ss = SpreadsheetApp.openById(ID_CENT);
+
+  const hojas = [
+    { key: "QUI",   name: "INSUMOS UTILIZADOS QUI" },
+    { key: "POST",  name: "INSUMOS UTILIZADOS POST" },
+    { key: "HOSPI", name: "INSUMOS UTILIZADOS HOSPI" },
+    { key: "UCI",   name: "INSUMOS UTILIZADOS UCI" },
+    { key: "PRE",   name: "INSUMOS UTILIZADOS PRE" }
+  ];
+
+  if (!hc) return { headers: [], rows: [] };
+
+  const headers = [
+    "ORIGEN", "DESCARGO", "H.C", "PACIENTE", "PRODUCTO", "CANT",
+    "OBS", "BODEGA", "UBICACION", "FECHA PROCEDMIENTO", "FECHA REGISTRO", "USUARIO"
+  ];
+
+  const rows = [];
+
+  hojas.forEach(h => {
+    const sh = ss.getSheetByName(h.name);
+    if (!sh) return;
+
+    const lastRow = sh.getLastRow();
+    if (lastRow < 2) return;
+
+    // A:K (11 cols)
+    const data = sh.getRange(2, 1, lastRow - 1, 11).getValues();
+
+    data.forEach(r => {
+      const hcRow = r[1]; // Col B = HC
+      if (String(hcRow) === String(hc)) {
+        rows.push([
+          h.key,              // ORIGEN
+          r[0],               // DESCARGO (A)
+          r[1],               // HC (B)
+          r[2],               // PACIENTE (C)
+          r[3],               // PRODUCTO (D)
+          r[4],               // CANT (E)
+          r[5],               // OBS (F)
+          r[6],               // BODEGA (G)
+          r[7],               // UBICACION (H)
+          r[8],               // FECHA PROCEDMIENTO (I)
+          r[9],               // FECHA REGISTRO (J)
+          r[10]               // USUARIO (K)
+        ]);
+      }
+    });
+  });
+
+  // Ordena por fecha registro (col 10 del arreglo => índice 10) si existe
+  rows.sort((a,b) => {
+    const da = a[10] ? new Date(a[10]).getTime() : 0;
+    const db = b[10] ? new Date(b[10]).getTime() : 0;
+    return db - da;
+  });
+
+  // Para que salga legible en HTML (fechas display)
+  const tz = "America/Guayaquil";
+  const rowsDisplay = rows.map(r => {
+    const rr = [...r];
+    rr[9]  = rr[9]  ? Utilities.formatDate(new Date(rr[9]),  tz, "yyyy-MM-dd") : "";                 // FECHA PROCEDMIENTO
+    rr[10] = rr[10] ? Utilities.formatDate(new Date(rr[10]), tz, "yyyy-MM-dd HH:mm:ss") : "";       // FECHA REG
+    return rr;
+  });
+
+  return { headers, rows: rowsDisplay };
+}
+
+function getOrCreateSubfolder_(parentFolder, name) {
+  const it = parentFolder.getFoldersByName(name);
+  if (it.hasNext()) return it.next();
+  return parentFolder.createFolder(name);
+}
+
+function crearEstructuraHCyCopiarPlantilla_(params) {
+  const {
+    fechaAdmision,   // Date (con hora o sin hora)
+    nombrePaciente,
+    cedulaPaciente,
+    hc,
+    nombreFamiliar,
+    cedulaFamiliar
+  } = params;
+
+  const root = DriveApp.getFolderById(ID_HISTORIAS_CLINICAS);
+
+  // Normalizar fecha (solo día)
+  const f = new Date(fechaAdmision.getFullYear(), fechaAdmision.getMonth(), fechaAdmision.getDate());
+
+  // Año / Mes / Fecha
+  const yearName = Utilities.formatDate(f, TZ_EC, "yyyy");
+
+  const meses = ["ENERO","FEBRERO","MARZO","ABRIL","MAYO","JUNIO","JULIO","AGOSTO","SEPTIEMBRE","OCTUBRE","NOVIEMBRE","DICIEMBRE"];
+  const mesNum = String(f.getMonth() + 1).padStart(2, "0");
+  const mesName = `${mesNum}-${meses[f.getMonth()]}`;            // ej: 02-FEBRERO
+  const fechaName = Utilities.formatDate(f, TZ_EC, "yyyy-MM-dd"); // ej: 2026-02-14
+
+  // Crear carpetas (si no existen)
+  const yearFolder = getOrCreateSubfolder_(root, yearName);
+  const monthFolder = getOrCreateSubfolder_(yearFolder, mesName);
+  const dateFolder = getOrCreateSubfolder_(monthFolder, fechaName);
+
+  // Carpeta paciente (si ya existe, reusa)
+  const patientFolder = getOrCreateSubfolder_(dateFolder, String(nombrePaciente || "").trim());
+
+  // Copiar plantilla dentro y renombrar
+  const plantillaFile = DriveApp.getFileById(ID_PLANTILLA_HC);
+  const copia = plantillaFile.makeCopy(String(nombrePaciente || "").trim(), patientFolder);
+
+  // Llenar campos en la copia (pestaña "ADMISION")
+  const ssCopy = SpreadsheetApp.openById(copia.getId());
+
+  // ✅ Fuerza zona horaria del archivo copiado (muy importante)
+  ssCopy.setSpreadsheetTimeZone("America/Guayaquil");
+
+  const shAdm = ssCopy.getSheetByName("ADMISION");
+  if (!shAdm) throw new Error('No existe la pestaña "ADMISION" en la plantilla copiada.');
+
+  // ✅ Fecha “segura” (mediodía) para evitar que se reste 1 día por TZ
+  const fSeguro = new Date(f.getFullYear(), f.getMonth(), f.getDate(), 12, 0, 0);
+
+  // (opcional) fuerza formato de fecha en la celda
+  shAdm.getRange("A6").setNumberFormat("dd/MM/yyyy");
+
+  // Guardar fecha
+  shAdm.getRange("A6").setValue(fSeguro);
+
+
+
+  // Partir nombre del paciente en hasta 4 palabras
+  const parts = String(nombrePaciente || "").trim().split(/\s+/).filter(Boolean);
+
+  shAdm.getRange("AK3").setValue(String(cedulaPaciente || ""));  // cédula paciente
+  shAdm.getRange("BC3").setValue(hc);                            // H. Clínica
+ 
+
+  shAdm.getRange("A9").setValue(parts[0] || "");
+  shAdm.getRange("P9").setValue(parts[1] || "");
+  shAdm.getRange("AD9").setValue(parts[2] || "");
+  shAdm.getRange("AQ9").setValue(parts[3] || "");
+
+  shAdm.getRange("A27").setValue(String(nombreFamiliar || ""));
+  shAdm.getRange("AT27").setValue(String(cedulaFamiliar || ""));
+
+  // ✅ Forzar texto en teléfonos (para mantener 0)
+  shAdm.getRange("O11").setNumberFormat("@");
+  shAdm.getRange("AD11").setNumberFormat("@");
+  shAdm.getRange("BC27").setNumberFormat("@");
+
+  shAdm.getRange("A11").setValue(params.estadoCivil || "");                 // Estado civil
+  shAdm.getRange("I11").setValue(params.sexo || "");                        // Sexo
+
+  shAdm.getRange("O11").setValue(String(params.telefonoFijo || ""));        // Tel fijo
+  shAdm.getRange("AD11").setValue(String(params.telefonoCelular || ""));    // Tel celular
+  shAdm.getRange("AU11").setValue(String(params.correo || ""));             // Correo
+
+  // Fecha nacimiento (como fecha)
+  if (params.fechaNacimiento) {
+  const fn = new Date(params.fechaNacimiento.getFullYear(), params.fechaNacimiento.getMonth(), params.fechaNacimiento.getDate(), 12, 0, 0);
+  shAdm.getRange("A14").setNumberFormat("dd/MM/yyyy");
+  shAdm.getRange("A14").setValue(fn);
+ } else {
+  shAdm.getRange("A14").setValue("");
+ }
+
+  shAdm.getRange("R14").setValue(String(params.lugarNacimiento || ""));      // Lugar nacimiento
+  shAdm.getRange("BA14").setValue(String(params.edad || ""));                // Edad
+
+  shAdm.getRange("G16").setValue(String(params.provincia || ""));            // Provincia
+  shAdm.getRange("U16").setValue(String(params.canton || ""));               // Canton
+  shAdm.getRange("AH16").setValue(String(params.parroquia || ""));           // Parroquia
+  shAdm.getRange("AU16").setValue(String(params.barrio || ""));              // Barrio
+
+  shAdm.getRange("G18").setValue(String(params.callePrincipal || ""));       // C. principal
+  shAdm.getRange("Y18").setValue(String(params.calleSecundaria || ""));      // C. secundaria
+  shAdm.getRange("AS18").setValue(String(params.referencia || ""));          // Referencia
+
+  shAdm.getRange("P22").setValue(String(params.ocupacion || ""));            // Ocupación
+  shAdm.getRange("AQ22").setValue(String(params.tipoSeguro || ""));          // Tipo de seguro
+
+  shAdm.getRange("V27").setValue(String(params.parentezcoFamiliar || ""));   // Parentezco familiar
+  shAdm.getRange("AE27").setValue(String(params.direccionFamiliar || ""));   // Dirección familiar
+  shAdm.getRange("BC27").setValue(String(params.telefonoFamiliar || ""));    // Teléfono familiar
+
+
+
+  return {
+    folderId: patientFolder.getId(),
+    fileId: copia.getId()
+  };
+}
+
+function parseFechaISO_(iso) {
+  if (!iso) return null;
+  const [yy, mm, dd] = String(iso).split("-").map(Number);
+  return new Date(yy, mm - 1, dd); // local, sin desfase
+}
+
+function calcularEdad_(fechaNac, refDate) {
+  if (!fechaNac) return "";
+  const hoy = refDate ? new Date(refDate) : new Date();
+  let edad = hoy.getFullYear() - fechaNac.getFullYear();
+  const m = hoy.getMonth() - fechaNac.getMonth();
+  if (m < 0 || (m === 0 && hoy.getDate() < fechaNac.getDate())) edad--;
+  return edad >= 0 ? edad : "";
+}
+
+function comoTextoConCero_(v) {
+  // Para que 099... no pierda el 0: lo guardamos como texto con apostrofe
+  const s = String(v || "").trim();
+  if (!s) return "";
+  return "'" + s;
+}
+
+function obtenerProductosInventario(bodega) {
+  const ss = SpreadsheetApp.openById(ID_CENT);
+  const sh = ss.getSheetByName("INVENTARIO " + bodega);
+  if (!sh) return [];
+
+  const lastRow = sh.getLastRow();
+  if (lastRow < 2) return [];
+
+    // A: código, B: producto, C: cantidad, D: mínimo, E: estado_alerta
+  const data = sh.getRange(2, 1, lastRow - 1, 5).getValues();
+  // Devuelve: [codigo, producto, cantidad, minimo, estado_alerta]
+  return data.filter(r => r[0] !== "" && r[1] !== "");
+}
+
+function registrarAltaBajaInventario(payload) {
+  const ss = SpreadsheetApp.openById(ID_CENT);
+
+  if (!payload) throw new Error("Sin datos");
+  const { bodega, tipo, codigo, producto, cantidad, observacion, usuario } = payload;
+
+  if (!bodega) throw new Error("Seleccione bodega");
+  if (!tipo || !["ALTA", "BAJA"].includes(tipo)) throw new Error("Tipo inválido");
+  if (!codigo) throw new Error("Seleccione producto");
+  const cant = Number(cantidad);
+  if (!cant || cant <= 0) throw new Error("Cantidad inválida");
+
+  const shInv = ss.getSheetByName("INVENTARIO " + bodega);
+  if (!shInv) throw new Error("No existe INVENTARIO " + bodega);
+
+  // Buscar fila del producto por código (col A)
+  const lastRow = shInv.getLastRow();
+  const codigos = shInv.getRange(2, 1, Math.max(0, lastRow - 1), 1).getValues().flat();
+
+  const idx = codigos.findIndex(c => String(c) === String(codigo));
+  if (idx === -1) throw new Error("Código no encontrado en inventario");
+
+  const row = idx + 2;
+  const stockActual = Number(shInv.getRange(row, 3).getValue()) || 0; // col C
+  const minimo = Number(shInv.getRange(row, 4).getValue()) || 0;      // col D
+
+  let stockNuevo = stockActual;
+
+  if (tipo === "ALTA") {
+    stockNuevo = stockActual + cant;
+  } else {
+    if (cant > stockActual) throw new Error("No puede dar BAJA mayor al stock actual");
+    stockNuevo = stockActual - cant;
+  }
+
+  // Actualizar stock
+  shInv.getRange(row, 3).setValue(stockNuevo);
+
+  // Actualizar estado (col E) + alertas por si entra a mínimo/cero
+  verificarYEnviarAlertas(bodega);
+
+    // ---------- HOJA LOG “ALTA BAJA INVENTARIO” (TU ESTRUCTURA A:H) ----------
+  let shLog = ss.getSheetByName("ALTA BAJA INVENTARIO");
+  if (!shLog) {
+    shLog = ss.insertSheet("ALTA BAJA INVENTARIO");
+    shLog.appendRow([
+      "CODIGO", "PRODUCTO", "STOCK ANTERIOR", "CANT INGRESO O SALIDA",
+      "STOCK NUEVO", "OBSERVACION", "FECHA", "RESPONSABLE", "TIPO", "BODEGA"
+    ]);
+  }
+
+  const fechaReg = new Date();
+
+  // Guardar exactamente A:H
+  shLog.appendRow([
+    codigo,            // A
+    producto || "",    // B
+    stockActual,       // C
+    cant,              // D
+    stockNuevo,        // E
+    observacion || "", // F
+    fechaReg,          // G
+    usuario || "",      // H
+    tipo,              // I 
+    bodega             // J ✅ BODEGA
+  ]);
+
+
+  // Autonumérico ID
+  const lastLog = shLog.getLastRow();
+  let nuevoId = 1;
+  if (lastLog > 1) {
+    const ids = shLog.getRange(2, 1, lastLog - 1, 1).getValues().flat()
+      .map(v => Number(v)).filter(v => !isNaN(v));
+    nuevoId = (ids.length ? Math.max(...ids) : 0) + 1;
+  }
+
+  
+
+  
+
+  // ---------- BITACORA ----------
+  const shBit = ss.getSheetByName("BITACORA");
+  if (shBit) {
+    shBit.appendRow([
+      fechaReg,
+      usuario || "",
+      "ALTA BAJA INVENTARIO",
+      tipo,                 // ALTA o BAJA
+      codigo,
+      String(stockActual),
+      String(stockNuevo)
+    ]);
+  }
+
+  return { stockNuevo };
+}
+
+
+function obtenerBodegasPermitidas_(verTodasBodegas, bodegaAsignada) {
+  if (verTodasBodegas) return obtenerBodegas();
+  return bodegaAsignada ? [bodegaAsignada] : [];
+}
+
+function obtenerInventarioSimple(bodega) {
+  const ss = SpreadsheetApp.openById(ID_CENT);
+  const sh = ss.getSheetByName("INVENTARIO " + bodega);
+  if (!sh) return [];
+
+  const lastRow = sh.getLastRow();
+  if (lastRow < 2) return [];
+
+  // A código, B producto, C cantidad, D mínimo , E estado_alerta
+  return sh.getRange(2, 1, lastRow - 1, 5).getValues()
+    .filter(r => r[0] !== "" && r[1] !== "");
+}
+
+function registrarTrasladoBodega(payload) {
+  const ss = SpreadsheetApp.openById(ID_CENT);
+  
+  if (!payload.fechaTraslado) throw new Error("Seleccione la fecha de traslado");
+
+
+  if (!payload) throw new Error("Sin datos");
+  const { origen, destino, items, observacion, usuario } = payload;
+
+  if (!origen) throw new Error("Seleccione bodega ORIGEN");
+  if (!destino) throw new Error("Seleccione bodega DESTINO");
+  if (origen === destino) throw new Error("Origen y destino no pueden ser iguales");
+  if (!items || !items.length) throw new Error("No hay productos seleccionados");
+
+  const shOrigen = ss.getSheetByName("INVENTARIO " + origen);
+  const shDestino = ss.getSheetByName("INVENTARIO " + destino);
+  if (!shOrigen) throw new Error("No existe INVENTARIO " + origen);
+  if (!shDestino) throw new Error("No existe INVENTARIO " + destino);
+
+  const fechaReg = new Date();
+
+  // HOJA LOG TRASLADOS
+    // ✅ FECHAS
+  const fechaSistema = new Date();                 // F: fecha/hora
+  const fechaTraslado = parseFechaISO_(payload.fechaTraslado); // G: solo fecha
+
+  // HOJA LOG TRASLADOS (TU ESTRUCTURA A:I)
+  let shLog = ss.getSheetByName("TRASLADOS DE BODEGA");
+  if (!shLog) {
+    shLog = ss.insertSheet("TRASLADOS DE BODEGA");
+    shLog.appendRow([
+      "No TRASLADO", "PRODUCTO", "CANT", "DESDE", "HASTA",
+      "FECHASISTEMA", "FECHA TRASLADO", "OBSERVACION", "RESPONSABLE", "CODIGO"
+    ]);
+  }
+
+  // ✅ AUTONUMERICO No TRASLADO (A)
+  const last = shLog.getLastRow();
+  let noTraslado = 1;
+  if (last > 1) {
+    const nums = shLog.getRange(2, 1, last - 1, 1).getValues().flat()
+      .map(v => Number(v)).filter(v => !isNaN(v));
+    noTraslado = (nums.length ? Math.max(...nums) : 0) + 1;
+  }
+
+  
+
+  const shBit = ss.getSheetByName("BITACORA");
+
+  // Mapas código->fila para origen y destino
+  const lastO = shOrigen.getLastRow();
+  const codO = shOrigen.getRange(2, 1, Math.max(0, lastO - 1), 1).getValues().flat().map(String);
+
+  const lastD = shDestino.getLastRow();
+  const codD = shDestino.getRange(2, 1, Math.max(0, lastD - 1), 1).getValues().flat().map(String);
+
+  items.forEach(it => {
+    const codigo = String(it.codigo);
+    const producto = it.producto || "";
+    const cant = Number(it.cantidad);
+
+    if (!cant || cant <= 0) throw new Error("Cantidad inválida en " + codigo);
+
+    // --- ORIGEN: restar ---
+    const idxO = codO.findIndex(c => c === codigo);
+    if (idxO === -1) throw new Error("Código no existe en ORIGEN: " + codigo);
+
+    const rowO = idxO + 2;
+    const stockO = Number(shOrigen.getRange(rowO, 3).getValue()) || 0; // col C
+    if (cant > stockO) throw new Error(`Stock insuficiente en ORIGEN para ${producto} (${codigo}). Stock: ${stockO}`);
+
+    const nuevoO = stockO - cant;
+    shOrigen.getRange(rowO, 3).setValue(nuevoO);
+
+    // --- DESTINO: sumar ---
+    const idxD = codD.findIndex(c => c === codigo);
+    if (idxD === -1) {
+      // Si el código no existe en destino, lo agregamos al final (con mínimo 0)
+      shDestino.appendRow([codigo, producto, cant, 0, ""]);
+    } else {
+      const rowD = idxD + 2;
+      const stockD = Number(shDestino.getRange(rowD, 3).getValue()) || 0;
+      const nuevoD = stockD + cant;
+      shDestino.getRange(rowD, 3).setValue(nuevoD);
+    }
+
+    // ✅ LOG TRASLADOS (A:I)
+    shLog.appendRow([
+      noTraslado,             // A No TRASLADO (mismo para todos en este traslado)
+      producto,               // B
+      cant,                   // C
+      origen,                 // D
+      destino,                // E
+      fechaSistema,           // F fecha/hora
+      fechaTraslado || "",    // G solo fecha
+      observacion || "",      // H
+      usuario || "",           // I
+      it.codigo || ""    // J ✅ CODIGO
+    ]);
+
+    // ✅ BITACORA (CODIGO = No Traslado)
+    if (shBit) {
+    shBit.appendRow([
+    fechaSistema,                          // A fecha/hora
+    usuario || "",                         // B usuario
+    "TRASLADOS DE BODEGA",                 // C modulo
+    "TRASLADAR",                           // D accion
+    noTraslado,                            // E ✅ No Traslado
+    `${codigo} | ORIGEN ${origen}: ${stockO}`,           // F anterior
+    `${codigo} -> ${destino} (+${cant}) | ORIGEN ${origen}: ${nuevoO}` // G nuevo
+    ]);
+    }
+
+  });
+
+  // Recalcular estados/alertas para ambas bodegas
+  verificarYEnviarAlertas(origen);
+  verificarYEnviarAlertas(destino);
+
+  return { ok: true, noTraslado: noTraslado };
+}
+
+function generarPdfTrasladoBodega(payload, noTraslado) {
+  const TEMPLATE_ID = "1-RETKkjgK63jpkd25KqEmrUoWzR5Cvps4AJbThGMjOo";
+  const tz = "America/Guayaquil";
+
+  if (!payload) throw new Error("Sin datos para PDF");
+
+  // 1) Copiar plantilla
+  const templateFile = DriveApp.getFileById(TEMPLATE_ID);
+  const tmpName = `TMP_TRASLADO_${noTraslado || "SN"}_${Utilities.formatDate(new Date(), tz, "yyyyMMdd_HHmmss")}`;
+  const tmpFile = templateFile.makeCopy(tmpName);
+  const docId = tmpFile.getId();
+
+  try {
+    const doc = DocumentApp.openById(docId);
+    const body = doc.getBody();
+
+    const fechaSistema = new Date();
+    const fechaTraslado = payload.fechaTraslado ? parseFechaISO_(payload.fechaTraslado) : null;
+
+    const data = {
+      "{{NO_TRASLADO}}": String(noTraslado || ""),
+      "{{ORIGEN}}": String(payload.origen || ""),
+      "{{DESTINO}}": String(payload.destino || ""),
+      "{{FECHA_TRASLADO}}": fechaTraslado ? Utilities.formatDate(fechaTraslado, tz, "dd/MM/yyyy") : "",
+      "{{FECHA_SISTEMA}}": Utilities.formatDate(fechaSistema, tz, "dd/MM/yyyy HH:mm"),
+      "{{USUARIO}}": String(payload.usuario || ""),
+      "{{OBSERVACION}}": String(payload.observacion || ""),
+     
+    };
+
+    // 2) Reemplazar placeholders de texto
+    Object.keys(data).forEach(k => body.replaceText(escapeForReplaceText_(k), data[k]));
+
+    // 3) Llenar tabla de items usando la "fila modelo" con {{CODIGO}} etc.
+    const items = payload.items || [];
+    rellenarTablaItemsPlantilla_(body, items);
+
+    doc.saveAndClose();
+
+    // 4) Exportar a PDF
+    const pdfBlob = DriveApp.getFileById(docId).getBlob().getAs("application/pdf");
+    const fileName = `Traslado_${noTraslado || "SN"}_${Utilities.formatDate(fechaSistema, tz, "yyyyMMdd_HHmm")}.pdf`;
+
+    return {
+      fileName: fileName,
+      base64: Utilities.base64Encode(pdfBlob.getBytes())
+    };
+
+  } finally {
+    // 5) Borrar (a papelera) el temporal
+    // (Si quieres borrado definitivo: Drive API avanzada, pero con esto ya no queda visible)
+    try { tmpFile.setTrashed(true); } catch (e) {}
+  }
+}
+
+/**
+ * Busca una tabla que contenga la fila modelo con {{CODIGO}} y rellena filas manteniendo formato.
+ */
+function rellenarTablaItemsPlantilla_(body, items) {
+  const tables = body.getTables();
+  if (!tables || !tables.length) throw new Error("La plantilla no tiene tablas para items.");
+
+  let targetTable = null;
+  let modelRowIndex = -1;
+
+  // 1) Encontrar tabla + fila modelo (la que contiene placeholders)
+  for (let t = 0; t < tables.length; t++) {
+    const table = tables[t];
+    for (let r = 0; r < table.getNumRows(); r++) {
+      const rowText = table.getRow(r).getText();
+      if (rowText.includes("{{CODIGO}}") || rowText.includes("{{PRODUCTO}}") || rowText.includes("{{CANTIDAD}}")) {
+        targetTable = table;
+        modelRowIndex = r;
+        break;
+      }
+    }
+    if (targetTable) break;
+  }
+
+  if (!targetTable || modelRowIndex === -1) {
+    throw new Error("No encontré la fila modelo ({{CODIGO}}/{{PRODUCTO}}/{{CANTIDAD}}) en ninguna tabla de la plantilla.");
+  }
+
+  const modelRow = targetTable.getRow(modelRowIndex);
+
+  // ✅ CLAVE: guardar una copia limpia ANTES de reemplazar el primer item
+  const templateRow = modelRow.copy();
+
+  // Si no hay items, solo limpiamos placeholders en la fila modelo
+  if (!items || !items.length) {
+    reemplazarEnFilaFormato_(modelRow, {
+      "{{N}}": "",
+      "{{CODIGO}}": "",
+      "{{PRODUCTO}}": "",
+      "{{CANTIDAD}}": ""
+    });
+    return;
+  }
+
+  // 2) Llenar la fila modelo con el primer item
+  reemplazarEnFilaFormato_(modelRow, {
+    "{{N}}": "1",
+    "{{CODIGO}}": String(items[0].codigo || ""),
+    "{{PRODUCTO}}": String(items[0].producto || ""),
+    "{{CANTIDAD}}": String(items[0].cantidad ?? "")
+  });
+
+  // 3) Insertar filas restantes copiando SIEMPRE la plantilla limpia
+  for (let i = 1; i < items.length; i++) {
+    const newRow = targetTable.insertTableRow(modelRowIndex + i, templateRow.copy());
+
+    reemplazarEnFilaFormato_(newRow, {
+      "{{N}}": String(i + 1),
+      "{{CODIGO}}": String(items[i].codigo || ""),
+      "{{PRODUCTO}}": String(items[i].producto || ""),
+      "{{CANTIDAD}}": String(items[i].cantidad ?? "")
+    });
+  }
+}
+
+
+function reemplazarEnFilaFormato_(row, map) {
+  const nCells = row.getNumCells();
+  for (let c = 0; c < nCells; c++) {
+    const cell = row.getCell(c);
+    const text = cell.editAsText();
+
+    Object.keys(map).forEach(k => {
+      text.replaceText(escapeForReplaceText_(k), String(map[k]));
+    });
+  }
+}
+
+
+/**
+ * DocumentApp.replaceText usa regex, así que escapamos llaves y caracteres especiales.
+ */
+function escapeForReplaceText_(s) {
+  // Escapar para regex: { } \ [ ] ( ) . ? * + ^ $ |
+  return s.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+}
+
+/**
+ * Si recibes fecha ISO yyyy-mm-dd desde el HTML
+ */
+function parseFechaISO_(iso) {
+  // iso = "2026-02-16"
+  const parts = String(iso).split("-");
+  if (parts.length !== 3) return null;
+  const y = Number(parts[0]), m = Number(parts[1]) - 1, d = Number(parts[2]);
+  return new Date(y, m, d);
+}
+
+
+function registrarAltaBajaInventario(payload){
+  const ss = SpreadsheetApp.openById(ID_CENT);
+
+  if(!payload) throw new Error("Sin datos");
+  if(!payload.bodega) throw new Error("Debe seleccionar bodega");
+  if(!payload.tipo || !["ALTA","BAJA"].includes(payload.tipo)) throw new Error("Tipo inválido");
+  if(!payload.items || !payload.items.length) throw new Error("Debe seleccionar al menos un producto");
+
+  const shMov = ss.getSheetByName("ALTA BAJA INVENTARIO");
+  if(!shMov) throw new Error("No existe la hoja: ALTA BAJA INVENTARIO");
+
+  const shInv = ss.getSheetByName("INVENTARIO " + payload.bodega);
+  if(!shInv) throw new Error("No existe el inventario de bodega: " + payload.bodega);
+
+  const bit = ss.getSheetByName("BITACORA"); // si existe, registra
+
+  const now = new Date();
+
+  // Leer inventario una sola vez y mapear códigos -> fila
+  const lastRowInv = shInv.getLastRow();
+  let invData = [];
+  if(lastRowInv >= 2){
+    invData = shInv.getRange(2,1,lastRowInv-1, shInv.getLastColumn()).getValues(); // desde fila 2
+  }
+
+  const map = new Map(); // codigo -> {rowNumber, stock}
+  invData.forEach((r, idx)=>{
+    const codigo = String(r[0] || "").trim();
+    if(codigo){
+      map.set(codigo, { row: idx + 2, stock: Number(r[2] || 0) }); // col C stock
+    }
+  });
+
+  // Preparar registros para hoja de movimientos
+  const filasMov = [];
+
+  payload.items.forEach(it=>{
+    const codigo = String(it.codigo || "").trim();
+    const producto = String(it.producto || "").trim();
+    const cant = Number(it.cantidad || 0);
+
+    if(!codigo || !producto) throw new Error("Producto inválido");
+    if(!cant || cant <= 0) throw new Error("Cantidad inválida para " + producto);
+
+    const found = map.get(codigo);
+
+    let stockAnterior = 0;
+    let stockNuevo = 0;
+
+    if(!found){
+      // NO existe en inventario
+      if(payload.tipo === "BAJA"){
+        throw new Error("No se puede dar BAJA a un producto que no existe en la bodega: " + producto);
+      }
+
+      stockAnterior = 0;
+      stockNuevo = cant;
+
+      // Crear en inventario: [CODIGO, PRODUCTO, STOCK, MINIMO, ESTADO]
+      // Ajusta si tu inventario tiene más columnas (pero al menos estas 5 existen en tu uso actual)
+      shInv.appendRow([codigo, producto, stockNuevo, 0, ""]);
+      // no sabemos la fila nueva exacta con certeza si hay filtros, etc. no hace falta, ya quedó creado.
+
+    } else {
+      // Existe
+      stockAnterior = Number(found.stock || 0);
+
+      if(payload.tipo === "BAJA" && cant > stockAnterior){
+        throw new Error("Stock insuficiente para BAJA: " + producto + " (Stock " + stockAnterior + ")");
+      }
+
+      stockNuevo = (payload.tipo === "ALTA")
+        ? (stockAnterior + cant)
+        : (stockAnterior - cant);
+
+      // actualizar stock (columna C)
+      shInv.getRange(found.row, 3).setValue(stockNuevo);
+
+      // actualizar mapa por si hay productos repetidos
+      map.set(codigo, { row: found.row, stock: stockNuevo });
+    }
+
+    filasMov.push([
+      codigo,                  // A CODIGO
+      producto,                // B PRODUCTO
+      stockAnterior,           // C STOCK ANTERIOR
+      cant,                    // D CANT INGRESO/SALIDA
+      stockNuevo,              // E STOCK NUEVO
+      payload.obs || "",       // F OBSERVACION
+      now,                     // G FECHA
+      payload.usuario || "",   // H RESPONSABLE
+      payload.tipo,            // I TIPO
+      payload.bodega           // J BODEGA
+    ]);
+
+    // BITACORA (1 línea por item)
+    if(bit){
+      bit.appendRow([
+        now,
+        payload.usuario || "",
+        "ALTA BAJA INVENTARIO",
+        payload.tipo,
+        codigo,
+        `${producto} | STOCK ${stockAnterior} | ${payload.bodega}`,
+        `STOCK ${stockNuevo} | CANT ${cant}`
+      ]);
+    }
+  });
+
+  // Guardar todo en ALTA/BAJA (batch)
+  const lr = shMov.getLastRow();
+  shMov.getRange(lr + 1, 1, filasMov.length, 10).setValues(filasMov);
+
+  // Recalcular alertas del inventario destino
+  verificarYEnviarAlertas(payload.bodega);
+
+  return { ok:true, total: filasMov.length };
+}
+// =========================
+// CONSULTA TRASLADOS (TRASLADOS DE BODEGA)
+// =========================
+
+// 👇 pon aquí tu plantilla exacta (la que ya usas)
+const ID_PLANTILLA_TRASLADO_BODEGA = "1drlWpYp7zk_llYrCPonjwSHbKVpePv-qURiEyyF0KoI";
+
+function obtenerTrasladosResumen(filtros) {
+  const ss = SpreadsheetApp.openById(ID_CENT);
+  const sh = ss.getSheetByName("TRASLADOS DE BODEGA");
+  if (!sh) return { headers: [], rows: [] };
+
+  const last = sh.getLastRow();
+  if (last < 2) {
+    return {
+      headers: ["No Traslado","Desde","Hasta","Fecha Traslado","Observación","Responsable","Items"],
+      rows: []
+    };
+  }
+
+  // A:J (10 cols) según tu cabecera :contentReference[oaicite:1]{index=1}
+  const data = sh.getRange(2, 1, last - 1, 10).getValues();
+
+  const f = filtros || {};
+  const prodTxt = String(f.producto || "").trim().toLowerCase();
+  const respTxt = String(f.responsable || "").trim().toLowerCase();
+  const obsTxt  = String(f.observacion || "").trim().toLowerCase();
+
+  const desde = f.desde ? parseFechaISO_(f.desde) : null;  // YYYY-MM-DD
+  const hasta = f.hasta ? parseFechaISO_(f.hasta) : null;
+
+  // Agrupar por No TRASLADO
+  const map = new Map(); // no -> { firstRow, count, productosMatch }
+  data.forEach(r => {
+    const no = r[0];                 // A
+    const producto = r[1] || "";     // B
+    const cant = r[2];               // C
+    const desdeB = r[3] || "";       // D
+    const hastaB = r[4] || "";       // E
+    const fechaSistema = r[5];       // F
+    const fechaTraslado = r[6];      // G
+    const observacion = r[7] || "";  // H
+    const responsable = r[8] || "";  // I
+
+    if (no === "" || no === null) return;
+
+    if (!map.has(no)) {
+      map.set(no, {
+        firstRow: { no, desdeB, hastaB, fechaTraslado, observacion, responsable },
+        count: 0,
+        productos: []
+      });
+    }
+
+    const obj = map.get(no);
+    obj.count++;
+    obj.productos.push(`${producto}`.toLowerCase());
+    map.set(no, obj);
+  });
+
+  // Filtrar + armar filas resumen
+  const tz = TZ_EC || "America/Guayaquil";
+  const rows = [];
+
+  for (const [no, obj] of map.entries()) {
+    const fr = obj.firstRow;
+
+    // producto: coincide si cualquiera de los productos del traslado contiene el texto
+    if (prodTxt) {
+      const okProd = obj.productos.some(p => p.includes(prodTxt));
+      if (!okProd) continue;
+    }
+
+    // responsable / observación
+    if (respTxt && !String(fr.responsable || "").toLowerCase().includes(respTxt)) continue;
+    if (obsTxt && !String(fr.observacion || "").toLowerCase().includes(obsTxt)) continue;
+
+    // rango fechas (FECHA TRASLADO)
+    let ft = fr.fechaTraslado ? new Date(fr.fechaTraslado) : null;
+    if (ft && (desde || hasta)) {
+      // normaliza a solo día
+      ft = new Date(ft.getFullYear(), ft.getMonth(), ft.getDate());
+      if (desde) {
+        const d = new Date(desde.getFullYear(), desde.getMonth(), desde.getDate());
+        if (ft < d) continue;
+      }
+      if (hasta) {
+        const h = new Date(hasta.getFullYear(), hasta.getMonth(), hasta.getDate());
+        if (ft > h) continue;
+      }
+    }
+
+    const ftTxt = fr.fechaTraslado
+      ? Utilities.formatDate(new Date(fr.fechaTraslado), tz, "yyyy-MM-dd")
+      : "";
+
+    rows.push([
+      fr.no,
+      fr.desdeB,
+      fr.hastaB,
+      ftTxt,
+      fr.observacion,
+      fr.responsable,
+      obj.count
+    ]);
+  }
+
+  // ordenar por No Traslado desc (numérico si aplica)
+  rows.sort((a,b) => Number(b[0]) - Number(a[0]));
+
+  return {
+    headers: ["No Traslado","Desde","Hasta","Fecha Traslado","Observación","Responsable","Items"],
+    rows
+  };
+}
+
+function obtenerTrasladoDetalle(noTraslado) {
+  const ss = SpreadsheetApp.openById(ID_CENT);
+  const sh = ss.getSheetByName("TRASLADOS DE BODEGA");
+  if (!sh) return { headers: [], rows: [] };
+
+  const last = sh.getLastRow();
+  if (last < 2) return { headers: [], rows: [] };
+
+
+// A:J (10 cols) según tu cabecera :contentReference[oaicite:1]{index=1}
+  const data = sh.getRange(2, 1, last - 1, 10).getValues();
+  const tz = TZ_EC || "America/Guayaquil";
+
+  const rows = data
+    .filter(r => String(r[0]) === String(noTraslado))
+    .map(r => {
+      const fechaSistema = r[5] ? Utilities.formatDate(new Date(r[5]), tz, "yyyy-MM-dd HH:mm:ss") : "";
+      const fechaTraslado = r[6] ? Utilities.formatDate(new Date(r[6]), tz, "yyyy-MM-dd") : "";
+      return [
+        r[0],           // No
+        r[1],           // Producto
+        r[2],           // Cant
+        r[3],           // Desde
+        r[4],           // Hasta
+        fechaSistema,   // Fecha sistema (guardada)
+        fechaTraslado,  // Fecha traslado
+        r[7] || "",     // Obs
+        r[8] || "",      // Responsable
+        r[9] || "",     // ✅ Código (columna J)
+      
+      ];
+    });
+
+  return {
+    headers: ["No","Producto","Cant","Desde","Hasta","Fecha sistema (log)","Fecha traslado","Obs","Responsable","Código"],
+    rows
+  };
+}
+
+// =========================
+// PDF DESDE LOG (con FECHA SISTEMA = HOY)
+// =========================
+function generarPdfTrasladoDesdeLog(noTraslado) {
+  const det = obtenerTrasladoDetalle(noTraslado);
+  if (!det.rows || !det.rows.length) throw new Error("No se encontró el traslado: " + noTraslado);
+
+  // Tomar datos “cabecera” de la primera fila
+  const r0 = det.rows[0];
+  const desde = r0[3];
+  const hasta = r0[4];
+  const fechaTrasladoTxt = r0[6];
+  const obs = r0[7];
+  const resp = r0[8];
+
+  const items = det.rows.map(r => ({
+    codigo: r[9],
+    producto: r[1],
+    cantidad: r[2]
+  }));
+
+  // Copiar plantilla
+  const plantilla = DriveApp.getFileById(ID_PLANTILLA_TRASLADO_BODEGA);
+  const copia = plantilla.makeCopy("TMP_TRASLADO_" + noTraslado + "_" + Date.now());
+  const docId = copia.getId();
+
+  // Llenar
+  const doc = DocumentApp.openById(docId);
+  const body = doc.getBody();
+
+  const tz = TZ_EC || "America/Guayaquil";
+  const hoy = new Date();
+  const fechaSistemaHoy = Utilities.formatDate(hoy, tz, "yyyy-MM-dd HH:mm:ss");
+
+  // Reemplazos (ajusta nombres si tu plantilla usa otros)
+  body.replaceText("\\{\\{NO_TRASLADO\\}\\}", String(noTraslado));
+  body.replaceText("\\{\\{DESDE\\}\\}", String(desde || ""));
+  body.replaceText("\\{\\{HASTA\\}\\}", String(hasta || ""));
+  body.replaceText("\\{\\{FECHA_TRASLADO\\}\\}", String(fechaTrasladoTxt || ""));
+  body.replaceText("\\{\\{FECHA_SISTEMA\\}\\}", String(fechaSistemaHoy));
+  body.replaceText("\\{\\{OBSERVACION\\}\\}", String(obs || ""));
+  body.replaceText("\\{\\{RESPONSABLE\\}\\}", String(resp || ""));
+
+  // Rellenar tabla de items:
+  // Asume: hay una tabla con encabezado y una fila “modelo” (la fila 2).
+  const tables = body.getTables();
+  if (!tables || !tables.length) throw new Error("La plantilla no tiene tablas para items.");
+
+  const t = tables[0];
+
+  // Asegura al menos 2 filas (encabezado + modelo)
+  while (t.getNumRows() < 2) t.appendTableRow();
+
+  const modelRow = t.getRow(1);
+  // ✅ fila más baja (aquí sí existe modelRow)
+   modelRow.setMinimumHeight(9);
+  // Limpiar filas existentes dejando header+model
+  while (t.getNumRows() > 2) t.removeRow(2);
+
+  // Helper para escribir celdas
+ const setCell = (row, col, txt) => {
+  const cell = row.getCell(col);
+  cell.clear();
+
+  const p = cell.appendParagraph(String(txt || ""));
+// ✅ quitar padding interno
+  cell.setPaddingTop(0);
+  cell.setPaddingBottom(0);
+  cell.setPaddingLeft(2);
+  cell.setPaddingRight(2);
+
+
+  // ✅ letra pequeña
+  p.setFontSize(10);
+
+  // ✅ sin espacios extra
+  p.setSpacingBefore(0);
+  p.setSpacingAfter(0);
+
+  // ✅ interlineado compacto
+  p.setLineSpacing(1.0);
+};
+
+
+  // Usar fila modelo como primera
+  setCell(modelRow, 0, 1);
+  setCell(modelRow, 1, items[0]?.codigo || "");
+  setCell(modelRow, 2, items[0]?.producto || "");
+  setCell(modelRow, 3, items[0]?.cantidad || "");
+  modelRow.setMinimumHeight(9)
+  
+
+
+  // Duplicar para el resto
+  for (let i = 1; i < items.length; i++) {
+    const newRow = t.appendTableRow(modelRow.copy());
+    setCell(newRow, 0, i + 1);
+    setCell(newRow, 1, items[i].codigo || "");
+    setCell(newRow, 2, items[i].producto || "");
+    setCell(newRow, 3, items[i].cantidad || "");
+    newRow.setMinimumHeight(9);
+
+  }
+
+  doc.saveAndClose();
+
+  // Exportar PDF
+  const pdfBlob = DriveApp.getFileById(docId).getBlob().setName(`TRASLADO_${noTraslado}.pdf`);
+  const base64 = Utilities.base64Encode(pdfBlob.getBytes());
+
+  // Limpiar copia temporal (opcional)
+  try { DriveApp.getFileById(docId).setTrashed(true); } catch(e){}
+
+  return {
+    filename: `TRASLADO_${noTraslado}.pdf`,
+    base64
+  };
+}
+
+
+function actualizarNombreProductoGlobal(codigo, nuevoNombre){
+  if(!codigo) throw new Error("Falta código");
+  if(!nuevoNombre) throw new Error("Falta nuevo nombre");
+
+  codigo = String(codigo).trim();
+  nuevoNombre = String(nuevoNombre).trim();
+
+  const ss = SpreadsheetApp.openById(ID_CENT);
+
+  // 1) LISTA DE PRODUCTOS
+  const shLista = ss.getSheetByName("LISTA DE PRODUCTOS");
+  if(!shLista) throw new Error('No existe la hoja "LISTA DE PRODUCTOS"');
+
+  const lastLP = shLista.getLastRow();
+  if(lastLP < 2) throw new Error("LISTA DE PRODUCTOS está vacía");
+
+  const lp = shLista.getRange(2, 1, lastLP - 1, 2).getValues(); // A:B
+  let encontradoLP = false;
+
+  for(let i=0; i<lp.length; i++){
+    if(String(lp[i][0]).trim() === codigo){
+      lp[i][1] = nuevoNombre;
+      encontradoLP = true;
+      break;
+    }
+  }
+
+  if(!encontradoLP) throw new Error("No existe ese código en LISTA DE PRODUCTOS: " + codigo);
+
+  shLista.getRange(2, 1, lp.length, 2).setValues(lp);
+
+  // 2) INVENTARIOS
+  const sheets = ss.getSheets();
+  let hojasActualizadas = 0;
+  let filasActualizadas = 0;
+
+  sheets.forEach(sh => {
+    const name = sh.getName();
+    const esInventario = name.startsWith("INVENTARIO ") || name === "INVENTARIO BODEGA MATRIZ";
+    if(!esInventario) return;
+
+    const last = sh.getLastRow();
+    if(last < 2) return;
+
+    const rng = sh.getRange(2, 1, last - 1, 2); // A:B
+    const vals = rng.getValues();
+
+    let cambio = false;
+
+    for(let r=0; r<vals.length; r++){
+      if(String(vals[r][0]).trim() === codigo){
+        if(String(vals[r][1] || "") !== nuevoNombre){
+          vals[r][1] = nuevoNombre;
+          cambio = true;
+          filasActualizadas++;
+        }
+      }
+    }
+
+    if(cambio){
+      rng.setValues(vals);
+      hojasActualizadas++;
+    }
+  });
+
+  return { ok:true, codigo, nuevoNombre, hojasActualizadas, filasActualizadas };
+}
+
+function registrarLoginEnBitacora_(usuario){
+  const ss = SpreadsheetApp.openById(ID_CENT);
+  const sh = ss.getSheetByName("BITACORA"); // 👈 asegúrate que se llame así
+  if(!sh) throw new Error('No existe la hoja "BITACORA"');
+
+  const tz = TZ_EC || "America/Guayaquil";
+  const fecha = Utilities.formatDate(new Date(), tz, "yyyy-MM-dd HH:mm:ss");
+
+  // Columnas esperadas por tu renderBitacora:
+  // FECHA | USUARIO | MODULO | ACCION | CODIGO | ANTERIOR | NUEVO
+  sh.appendRow([
+    fecha,
+    String(usuario || ""),
+    "LOGIN",
+    "INICIA SESION",
+    "",
+    "",
+    ""
+  ]);
+}
+
